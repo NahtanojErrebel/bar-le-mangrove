@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BAR Le Mangrove</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 /* VOICE: backstage, direct, le QG d'un groupe en tournée
@@ -84,8 +84,8 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 .scroll{overflow-x:auto}
 a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;white-space:nowrap;padding:4px 0;margin-right:10px}a.sc:hover{text-decoration:underline}
 @media(max-width:700px){
- nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:#070908f2;backdrop-filter:blur(8px);border-top:1px solid var(--line);border-bottom:0;z-index:10;justify-content:space-around;gap:0;padding-bottom:env(safe-area-inset-bottom)}
- nav button{flex:1;padding:14px 2px;font-size:13px;border-bottom:0;border-top:3px solid transparent}
+ nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:#070908f2;backdrop-filter:blur(8px);border-top:1px solid var(--line);border-bottom:0;z-index:10;justify-content:flex-start;gap:0;padding-bottom:env(safe-area-inset-bottom);overflow-x:auto;scrollbar-width:none}
+ nav button{flex:none;padding:14px 12px;font-size:13px;white-space:nowrap;border-bottom:0;border-top:3px solid transparent}
  nav button.on{border-top-color:var(--red)}
  .hero{grid-template-columns:1fr}.stamp{justify-self:start}
  .ev{grid-template-columns:56px minmax(0,1fr)}.ev .dt{font-size:22px}.ev .ed{grid-column:2}
@@ -107,10 +107,10 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const COLS=['members','events','songs','setlists','tasks','money','settings'];
+const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines'];
 const S={};COLS.forEach(c=>S[c]=[]);
 let sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
-const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repertoire','Morceaux'],['taches','Tâches'],['finances','Caisse'],['membres','Membres']];
+const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repertoire','Morceaux'],['taches','Tâches'],['finances','Caisse'],['asso','Asso'],['fiches','Fiches'],['membres','Membres']];
 if(!TABS.some(t=>t[0]===tab))tab='accueil';
 const PAL=['#3fbf7a','#9fe0b7','#1f8a55','#c9f2d8','#5fa77d','#2e5e43'];
 const TYPES={concert:'Concert',repete:'Répète',studio:'Studio',autre:'Autre'};
@@ -136,10 +136,11 @@ const FIELDS={
  songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['notes','Notes, paroles, structure','area']],
  tasks:[['title','Tâche','text',1],['owner','Qui s\'en charge','ref','members'],['due','Échéance','date'],['area','Domaine','sel',Object.fromEntries(AREAS.map(a=>[a,a]))],['notes','Détails','area']],
  money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
- members:[['name','Prénom','text',1],['role','Rôle / instrument','text']],
+ members:[['name','Prénom','text',1],['role','Rôle / instrument','text'],['email','Adresse mail','email'],['phone','Téléphone','tel']],
+ deadlines:[['title','Échéance','text',1],['date','Date limite','date',1],['kind','Type','sel',{ag:'Assemblée générale',admin:'Déclaration / préfecture',assurance:'Assurance',banque:'Banque / compta',cotis:'Cotisations',autre:'Autre'}],['done','Statut','sel',{'':'À faire',ok:'Fait'}],['notes','Notes (lieu, ordre du jour, pièces à fournir…)','area']],
  settings:[['name','Nom de l\'association','text',1],['statut','Forme juridique','text'],['rna','N° RNA','text'],['siret','N° SIRET','text'],['president','Président·e','text'],['tresorier','Trésorier·e','text'],['address','Siège','text'],['notes','Notes (assurance, licence, AG, contacts…)','area']]
 };
-const TITLES={events:'une date',songs:'un morceau',tasks:'une tâche',money:'une opération',members:'un membre',settings:'l\'association'};
+const TITLES={events:'une date',songs:'un morceau',tasks:'une tâche',money:'une opération',members:'un membre',deadlines:'une échéance',settings:'l\'association'};
 
 function renderNav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}
 function availHtml(e){
@@ -152,9 +153,16 @@ function evRow(e){
  return `<li class="ev"><div class="dt">${esc(fd(e.date,{day:'numeric'}))}<small>${esc(fd(e.date,{weekday:'short'}))}</small></div>
  <div><div class="row"><span class="tag ${esc(e.type)}">${esc(TYPES[e.type]||'Autre')}</span>${e.time?`<span class="mute small">${esc(e.time)}</span>`:''}</div>
  <h3 style="margin-top:6px">${esc(e.title)}</h3><div class="mute small">${esc(e.place)}${sl?' · Setlist : '+esc(sl.name):''}${e.fee?' · '+esc(eur(+e.fee)):''}</div>
- ${e.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(e.notes)}</div>`:''}${availHtml(e)}</div>
+ ${e.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(e.notes)}</div>`:''}${e.type==='concert'?ficheLine(e):''}${availHtml(e)}</div>
  <button class="btn ghost ed" data-a="edit" data-c="events" data-id="${esc(e.id)}">Modifier</button></li>`;
 }
+const DOCCAT={statuts:'Statuts',ag:'PV d\'assemblée générale',prefecture:'Récépissé / préfecture',bureau:'Composition du bureau',assurance:'Assurance',banque:'Banque / RIB',compta:'Comptes / bilans',contrats:'Contrats & factures',licence:'Licences / SACEM',autre:'Autre'};
+const ficheFor=evId=>S.fiches.filter(f=>f.event===evId).sort((a,b)=>(b.created||0)-(a.created||0))[0];
+const ficheGen=()=>ficheFor('');
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' Mo':Math.max(1,Math.round((n||0)/1024))+' Ko';
+function ficheLine(e){const f=ficheFor(e.id),g=ficheGen();
+ if(f)return `<div class="row small" style="margin-top:8px"><button class="chip" data-a="dl" data-id="${esc(f.id)}">⤓ Fiche tech · ${esc(f.name)}</button></div>`;
+ return `<div class="row small" style="margin-top:8px">${g?`<button class="chip" data-a="dl" data-id="${esc(g.id)}">⤓ Fiche générale</button>`:''}<button class="chip" data-a="upfiche" data-ev="${esc(e.id)}">Déposer une fiche pour ce concert</button></div>`}
 function taskRow(t){
  const late=t.due&&!t.done&&t.due<today();
  return `<li class="task ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-a="done" data-id="${esc(t.id)}" aria-label="Fait">${t.done?'✓':''}</button>
@@ -225,6 +233,36 @@ finances(){
  <h3 style="margin-top:28px">Opérations</h3>
  ${l.length?`<table class="stack"><thead><tr><th>Date</th><th>Libellé</th><th>Par</th><th class="n">Montant</th></tr></thead><tbody>${l.map(x=>`<tr class="click" data-a="edit" data-c="money" data-id="${esc(x.id)}"><td>${esc(fd(x.date,{day:'numeric',month:'short',year:'2-digit'}))}</td><td>${esc(x.label)}${x.addedBy&&mname(x.addedBy)?`<div class="small mute">ajouté par ${esc(mname(x.addedBy))}</div>`:''}${x.kind==='cachet'?' <span class="tag concert">Cachet</span>':''}</td><td>${esc(mname(x.paidBy)||'Asso')}</td><td class="n ${x.kind==='depense'?'neg':'pos'}">${x.kind==='depense'?'−':'+'}${esc(eur(+x.amount))}</td></tr>`).join('')}</tbody></table>`:empty('Aucune opération enregistrée.')}`;
 },
+asso(){
+ const A=ASSO();const t=today();
+ const info=[['Forme',A.statut],['N° RNA',A.rna],['N° SIRET',A.siret],['Président·e',A.president],['Trésorier·e',A.tresorier],['Siège',A.address]];
+ const dl=[...S.deadlines].sort((a,b)=>(!!a.done-!!b.done)||String(a.date).localeCompare(String(b.date)));
+ const nextAG=S.deadlines.filter(d=>d.kind==='ag'&&!d.done&&d.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const days=d=>Math.round((pd(d)-pd(t))/864e5);
+ const docs=[...S.docs].sort((a,b)=>(b.created||0)-(a.created||0));const cats=Object.keys(DOCCAT).filter(k=>docs.some(d=>d.cat===k));
+ return `<div class="row sp"><div><h2>${esc(A.name)}</h2><p class="mute small" style="margin:4px 0 0">${esc(A.statut||'Association')} · la structure qui porte le groupe et encaisse les cachets.</p></div><button class="btn ghost" data-a="asso">Modifier les infos</button></div>
+ <div class="grid">
+  <div class="card"><div class="mute small">Prochaine assemblée générale</div>${nextAG?`<div class="big kpi">${esc(fd(nextAG.date,{day:'numeric',month:'long',year:'numeric'}))}</div><div class="small ${days(nextAG.date)<=30?'late':'mute'}">${days(nextAG.date)===0?'Aujourd\'hui':'Dans '+days(nextAG.date)+' jours'} · ${esc(nextAG.title)}</div>`:`<div class="big kpi">—</div><div class="mute small">Aucune AG planifiée.</div>`}</div>
+  <div class="card"><div class="mute small">Échéances à venir</div><div class="big kpi">${S.deadlines.filter(d=>!d.done&&d.date>=t).length}</div><div class="small ${S.deadlines.some(d=>!d.done&&d.date<t)?'late':'mute'}">${S.deadlines.filter(d=>!d.done&&d.date<t).length} en retard</div></div>
+  <div class="card"><div class="mute small">Documents administratifs</div><div class="big kpi">${S.docs.length}</div><div class="mute small">${money().c?esc(eur(money().c))+' de cachets encaissés':'Voir la caisse'} · <button class="lnk" style="min-height:0;padding:0" data-a="tab" data-k="finances">Caisse</button></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h3>Identité de l'association</h3><dl class="small" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 24px;margin:12px 0 0">${info.map(([k,v])=>`<div><dt class="mute">${esc(k)}</dt><dd style="margin:0">${v?esc(v):'<span class="mute">à compléter</span>'}</dd></div>`).join('')}</dl>${A.notes?`<p class="small" style="white-space:pre-wrap;margin:12px 0 0">${esc(A.notes)}</p>`:''}</div>
+ <div class="row sp" style="margin-top:32px"><h3>Échéances & AG</h3>${addBtn('deadlines','Échéance')}</div>
+ ${dl.length?`<ul class="list" style="margin-top:8px">${dl.map(d=>{const late=!d.done&&d.date<t;return `<li class="task ${d.done?'done':''}"><button class="ck ${d.done?'on':''}" data-a="dldone" data-id="${esc(d.id)}" aria-label="Fait">${d.done?'✓':''}</button><div><div class="t">${esc(d.title)}</div><div class="small mute"><span class="tag">${esc(({ag:'AG',admin:'Préfecture',assurance:'Assurance',banque:'Banque',cotis:'Cotisations',autre:'Autre'})[d.kind]||'Autre')}</span> <span class="${late?'late':''}">${esc(fd(d.date,{day:'numeric',month:'short',year:'numeric'}))}${!d.done&&!late?' · J-'+days(d.date):''}${late?' · en retard':''}</span></div>${d.notes?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${esc(d.notes)}</div>`:''}</div><button class="btn ghost" data-a="edit" data-c="deadlines" data-id="${esc(d.id)}">…</button></li>`}).join('')}</ul>`:empty('Ajoutez la date de la prochaine AG, le renouvellement de l\'assurance, les déclarations en préfecture…')}
+ <div class="row sp" style="margin-top:32px"><h3>Documents administratifs</h3><button class="btn" data-a="updoc">+ Déposer un document</button></div>
+ ${cats.length?cats.map(k=>`<div class="month">${esc(DOCCAT[k])}</div><ul class="list">${docs.filter(d=>d.cat===k).map(d=>`<li class="task" style="grid-template-columns:minmax(0,1fr) auto auto"><div><div>${esc(d.title||d.name)}</div><div class="small mute">${esc(d.name)} · ${esc(kb(d.size))} · ${esc(fd(new Date(d.created||0).toISOString().slice(0,10),{day:'numeric',month:'short',year:'numeric'}))}${d.addedBy&&mname(d.addedBy)?' · '+esc(mname(d.addedBy)):''}</div></div><button class="btn ghost" data-a="dldoc" data-id="${esc(d.id)}">⤓</button><button class="btn ghost" data-a="deldoc" data-id="${esc(d.id)}">Supprimer</button></li>`).join('')}</ul>`).join(''):empty('Déposez ici les statuts, le récépissé de déclaration, les PV d\'AG, l\'attestation d\'assurance, le RIB…')}`;
+},
+fiches(){
+ const g=ficheGen();const up=S.events.filter(e=>e.type==='concert'&&e.date>=today()).sort(byDate);
+ const all=[...S.fiches].sort((a,b)=>(b.created||0)-(a.created||0));
+ const card=f=>`<div class="row sp"><div><b>${esc(f.name)}</b><div class="mute small">${esc(fd(new Date(f.created||0).toISOString().slice(0,10),{day:'numeric',month:'short',year:'numeric'}))}${f.addedBy&&mname(f.addedBy)?' · par '+esc(mname(f.addedBy)):''} · ${esc(kb(f.size))}${f.note?' · '+esc(f.note):''}</div></div><button class="btn" data-a="dl" data-id="${esc(f.id)}">Télécharger</button></div>`;
+ return `<div class="row sp"><div><h2>Fiches techniques</h2><p class="mute small" style="margin:4px 0 0">Plan de scène, patch, backline : la dernière version, pour chaque concert.</p></div><button class="btn" data-a="upfiche" data-ev="">+ Déposer une fiche</button></div>
+ <div class="card" style="margin-top:20px"><h3>Fiche générale en cours</h3><div style="margin-top:10px">${g?card(g):'<p class="mute small">Aucune fiche générale pour l\'instant.</p>'}</div></div>
+ <h3 style="margin-top:28px">Concerts à venir</h3>
+ ${up.length?`<ul class="list">${up.map(e=>{const f=ficheFor(e.id);return `<li class="ev"><div class="dt">${esc(fd(e.date,{day:'numeric'}))}<small>${esc(fd(e.date,{month:'short'}))}</small></div><div><b>${esc(e.title)}</b><div class="mute small">${esc(e.place)}</div><div class="small" style="margin-top:6px">${f?'Fiche dédiée : '+esc(f.name):(g?'Fiche générale utilisée':'Aucune fiche')}</div></div><div class="row ed">${f?`<button class="btn ghost" data-a="dl" data-id="${esc(f.id)}">Télécharger</button>`:''}<button class="btn ghost" data-a="upfiche" data-ev="${esc(e.id)}">${f?'Nouvelle version':'Déposer'}</button></div></li>`}).join('')}</ul>`:empty('Aucun concert à venir.')}
+ <h3 style="margin-top:28px">Historique</h3>
+ ${all.length?`<ul class="list">${all.map(f=>{const ev=S.events.find(e=>e.id===f.event);return `<li class="task" style="grid-template-columns:minmax(0,1fr) auto auto"><div><div>${esc(f.name)}</div><div class="small mute">${ev?esc(ev.title)+' · '+esc(fd(ev.date,{day:'numeric',month:'short'})):'Fiche générale'} · ${esc(fd(new Date(f.created||0).toISOString().slice(0,10),{day:'numeric',month:'short'}))}${f.addedBy&&mname(f.addedBy)?' · '+esc(mname(f.addedBy)):''}</div></div><button class="btn ghost" data-a="dl" data-id="${esc(f.id)}">⤓</button><button class="btn ghost" data-a="delfiche" data-id="${esc(f.id)}">Supprimer</button></li>`}).join('')}</ul>`:empty('Aucune fiche déposée.')}`;
+},
 membres(){
  const I=me();
  return `<div class="row sp"><h2>Le groupe</h2>${addBtn('members','Membre')}</div>
@@ -232,10 +270,59 @@ membres(){
  <div class="grid">${S.members.map(m=>{const t=S.tasks.filter(x=>x.owner===m.id&&!x.done).length;const mine=I&&I.id===m.id;
   return `<div class="card"><div class="row sp"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${mcol(m.id)}"></i><h3>${esc(m.name)}</h3></div><button class="btn ghost" data-a="edit" data-c="members" data-id="${esc(m.id)}">Modifier</button></div>
   <div class="mute small" style="margin-top:4px">${esc(m.role||'—')} · ${t} tâche${t>1?'s':''} en cours · ${m.uid?(mine?'C\'est toi':'Compte relié'):'Compte non relié'}</div>
+  ${m.email?`<div class="small" style="margin-top:6px"><a class="sc" href="mailto:${esc(m.email)}">${esc(m.email)}</a></div>`:''}${m.phone?`<div class="small"><a class="sc" href="tel:${esc(String(m.phone).replace(/[^+0-9]/g,''))}">${esc(m.phone)}</a></div>`:''}
   ${myId&&db?(mine?`<button class="chip" style="margin-top:12px" data-a="unlink" data-id="${esc(m.id)}">Ce n'est pas moi</button>`:(!I&&!m.uid?`<button class="btn" style="margin-top:12px" data-a="link" data-id="${esc(m.id)}">C'est moi</button>`:'')):''}</div>`}).join('')||empty('Commencez par ajouter les 2 à 4 membres du groupe : ils serviront pour les dispos, les tâches et la caisse.')}</div>
  <div class="row" style="margin-top:24px"><button class="btn ghost" data-a="pw">Changer mon mot de passe</button><span class="mute small">Connecté avec ${esc(session?.user?.email||'')}</span></div>`;
 }};
 
+function openFiche(evId){
+ const evs=S.events.filter(e=>e.type==='concert').sort(byDate).reverse();
+ $('sheet').innerHTML=`<form id="ff"><h3>Déposer une fiche technique</h3>
+ <label for="f_file">Fichier (PDF, image, Word…) *</label><input id="f_file" type="file" accept=".pdf,.doc,.docx,.odt,.xls,.xlsx,.png,.jpg,.jpeg,.txt">
+ <label for="f_ev">Pour</label><select id="f_ev"><option value="">Fiche générale (tous les concerts)</option>${evs.map(e=>`<option value="${esc(e.id)}" ${e.id===evId?'selected':''}>${esc(fd(e.date,{day:'numeric',month:'short',year:'numeric'}))} · ${esc(e.title)}</option>`).join('')}</select>
+ <label for="f_note">Note (version, changements…)</label><input id="f_note" placeholder="Ex. v3 : ajout du SPD-SX">
+ <p class="note" id="fe" style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="btn" type="submit">Déposer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div></form>`;
+ $('ov').hidden=false;$('fe').textContent='';
+ $('ff').addEventListener('submit',async ev=>{ev.preventDefault();const file=$('f_file').files[0];if(!file)return $('fe').textContent='Choisis un fichier.';
+  if(file.size>50*1048576)return $('fe').textContent='Fichier trop lourd (50 Mo maximum).';
+  const btn=ev.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Envoi…';
+  const safe=file.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-80);const path=Date.now()+'-'+safe;
+  const {error}=await sb.storage.from('fiches').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+  if(error){btn.disabled=false;btn.textContent='Déposer';return $('fe').textContent='Envoi impossible : '+error.message}
+  try{await db.collection('fiches').add({name:file.name,path,size:file.size,event:$('f_ev').value,note:$('f_note').value.trim(),addedBy:me()?.id||'',created:Date.now()});close();note('Fiche déposée.')}
+  catch(e){btn.disabled=false;btn.textContent='Déposer';$('fe').textContent='Fichier envoyé mais non enregistré dans la liste. Réessaie.'}});
+}
+function openDoc(){
+ $('sheet').innerHTML=`<form id="df"><h3>Déposer un document de l'asso</h3>
+ <label for="d_file">Fichier *</label><input id="d_file" type="file">
+ <label for="d_cat">Catégorie</label><select id="d_cat">${Object.entries(DOCCAT).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select>
+ <label for="d_title">Titre</label><input id="d_title" placeholder="Ex. Statuts mis à jour 2026">
+ <p class="note" id="de" style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="btn" type="submit">Déposer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div></form>`;
+ $('ov').hidden=false;$('de').textContent='';
+ $('df').addEventListener('submit',async ev=>{ev.preventDefault();const file=$('d_file').files[0];if(!file)return $('de').textContent='Choisis un fichier.';
+  if(file.size>50*1048576)return $('de').textContent='Fichier trop lourd (50 Mo maximum).';
+  const btn=ev.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Envoi…';
+  const path='asso/'+Date.now()+'-'+file.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-80);
+  const {error}=await sb.storage.from('fiches').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+  if(error){btn.disabled=false;btn.textContent='Déposer';return $('de').textContent='Envoi impossible : '+error.message}
+  try{await db.collection('docs').add({name:file.name,title:$('d_title').value.trim(),cat:$('d_cat').value,path,size:file.size,addedBy:me()?.id||'',created:Date.now()});close();note('Document déposé.')}
+  catch(e){btn.disabled=false;btn.textContent='Déposer';$('de').textContent='Fichier envoyé mais non enregistré dans la liste. Réessaie.'}});
+}
+async function dlFile(f){if(!f)return;const w=window.open('','_blank');
+ const {data,error}=await sb.storage.from('fiches').createSignedUrl(f.path,600,{download:f.name});
+ if(error||!data?.signedUrl){if(w)w.close();return note('Téléchargement impossible : '+(error?.message||'lien indisponible'))}
+ if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl}
+async function delFile(c,f){if(!f)return;const {error}=await sb.storage.from('fiches').remove([f.path]);if(error)return note('Suppression impossible : '+error.message);
+ try{await db.collection(c).doc(f.id).delete()}catch(e){note('Suppression impossible.')}}
+async function dlFiche(id){const f=S.fiches.find(x=>x.id===id);if(!f)return;const w=window.open('','_blank');
+ const {data,error}=await sb.storage.from('fiches').createSignedUrl(f.path,600,{download:f.name});
+ if(error||!data?.signedUrl){if(w)w.close();return note('Téléchargement impossible : '+(error?.message||'lien indisponible'))}
+ if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl}
+async function delFiche(id){const f=S.fiches.find(x=>x.id===id);if(!f)return;
+ const {error}=await sb.storage.from('fiches').remove([f.path]);if(error)return note('Suppression impossible : '+error.message);
+ try{await db.collection('fiches').doc(id).delete()}catch(e){note('Suppression impossible.')}}
+async function autoLink(){if(!session||me())return;const em=String(session.user?.email||'').toLowerCase();const m=S.members.find(x=>!x.uid&&String(x.email||'').toLowerCase()===em&&em);
+ if(m){try{await db.collection('members').doc(m.id).set({...strip(m),uid:myId})}catch(_){}}}
 function gate(){
  document.body.classList.add('locked');$('logout').hidden=true;
  if(!sb){$('view').innerHTML='<div class="gate"><div class="card"><h2>Configuration manquante</h2><p class="mute small">Renseignez SUPABASE_URL et SUPABASE_KEY en haut du script de index.html.</p></div></div>';return}
@@ -317,6 +404,13 @@ document.addEventListener('click',async e=>{
  else if(a==='link'||a==='unlink'){const m=S.members.find(x=>x.id===b.dataset.id);if(!m)return;const d=strip(m);if(a==='link')d.uid=myId;else delete d.uid;await save('members',m.id,d)}
  else if(a==='logout'){await sb.auth.signOut()}
  else if(a==='pw')openPw();
+ else if(a==='updoc')openDoc();
+ else if(a==='dldoc')dlFile(S.docs.find(x=>x.id===b.dataset.id));
+ else if(a==='deldoc'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}delFile('docs',S.docs.find(x=>x.id===b.dataset.id))}
+ else if(a==='dldone'){const d=S.deadlines.find(x=>x.id===b.dataset.id);if(d)await save('deadlines',d.id,{...strip(d),done:d.done?'':'ok'})}
+ else if(a==='upfiche')openFiche(b.dataset.ev||'');
+ else if(a==='dl')dlFiche(b.dataset.id);
+ else if(a==='delfiche'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}delFiche(b.dataset.id)}
  else if(a==='past'){past=b.dataset.v==='1';render()}
  else if(a==='who'){who=b.dataset.v;render()}
  else if(a==='showdone'){showDone=!showDone;render()}
@@ -330,15 +424,15 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 
 render();
 /* ==== CONFIGURATION : à remplir avec les infos de votre projet Supabase (Project Settings > API) ==== */
-const SUPABASE_URL='';
-const SUPABASE_KEY='';
+const SUPABASE_URL='https://mooewqwzbenkidgyqicq.supabase.co';
+const SUPABASE_KEY='sb_publishable_2HkqHMZ02ctAq6F090MsOg_mtrmbvNU';
 /* ================================================================================================ */
 const rid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 function applyLocal(c,id,d){const arr=S[c];if(!arr)return;const o={...d,id};const i=arr.findIndex(x=>x.id===id);i<0?arr.push(o):arr[i]=o}
 async function up(c,id,d){const {error}=await sb.from('items').upsert({col:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;applyLocal(c,id,d);render()}
 db={collection:c=>({add:async d=>{const id=rid();await up(c,id,d);return {id}},doc:id=>({set:d=>up(c,id,d),delete:async()=>{const {error}=await sb.from('items').delete().eq('col',c).eq('id',id);if(error)throw error;S[c]=S[c].filter(x=>x.id!==id);render()}})})};
 async function loadAll(){const {data,error}=await sb.from('items').select('col,id,data').limit(10000);if(error){note('Impossible de charger les données ('+error.message+').');return}
- COLS.forEach(c=>S[c]=[]);(data||[]).forEach(r=>{if(S[r.col])S[r.col].push({...(r.data||{}),id:r.id})});note('');render()}
+ COLS.forEach(c=>S[c]=[]);(data||[]).forEach(r=>{if(S[r.col])S[r.col].push({...(r.data||{}),id:r.id})});note('');render();autoLink()}
 function startSync(){loadAll();if(chan)return;chan=sb.channel('items-sync').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
  if(p.eventType==='DELETE'){const r=p.old||{};if(S[r.col])S[r.col]=S[r.col].filter(x=>x.id!==r.id)}else{const r=p.new;if(r&&S[r.col])applyLocal(r.col,r.id,r.data||{})}render()}).subscribe()}
 function setSession(s){const was=!!session;session=s||null;myId=session?.user?.id||null;authReady=true;
