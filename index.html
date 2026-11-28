@@ -113,6 +113,7 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 {
 const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press'];
 const EPK=new URLSearchParams(location.search).has('epk');let pressDirty=false;
+let mustSetPw=/type=(invite|recovery|signup)/.test(location.hash),lockOv=false;
 const S={};COLS.forEach(c=>S[c]=[]);
 let sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
 const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repertoire','Morceaux'],['taches','Tâches'],['asso','Asso'],['fiches','Fiches'],['presse','Presse'],['membres','Membres']];
@@ -377,7 +378,7 @@ function gate(){
  <form id="gf"><label for="g_e1">Adresse mail</label><input id="g_e1" type="email" autocomplete="username" inputmode="email">
  <label for="g_w">Mot de passe</label><input id="g_w" type="password" autocomplete="current-password">
  <p class="note" id="g_e" style="margin-top:12px"></p><button class="btn" type="submit" style="width:100%;margin-top:8px">Entrer</button></form>
- <p class="mute small" style="margin:14px 0 0">Mot de passe oublié ? Demande à l'admin du groupe de le réinitialiser.</p></div></div>`;
+ <button class="lnk" type="button" data-a="forgotpw" style="margin-top:6px">Mot de passe oublié ?</button></div></div>`;
  $('g_e').textContent='';
  $('gf').addEventListener('submit',async ev=>{ev.preventDefault();const email=$('g_e1').value.trim(),password=$('g_w').value;
   if(!email||!password){$('g_e').textContent='Adresse mail et mot de passe obligatoires.';return}
@@ -386,14 +387,14 @@ function gate(){
   if(error)$('g_e').textContent=/fetch|network/i.test(error.message)?'Connexion au serveur impossible. Réessaie.':'Adresse mail ou mot de passe incorrect.'});
  setTimeout(()=>$('g_e1')?.focus(),0);
 }
-function openPw(){
- $('sheet').innerHTML=`<form id="pf"><h3>Changer mon mot de passe</h3><label for="p1">Nouveau mot de passe</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Confirme</label><input id="p2" type="password" autocomplete="new-password"><p class="note" id="pe" style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div></form>`;
- $('ov').hidden=false;$('pe').textContent='';
+function openPw(first){lockOv=!!first;
+ $('sheet').innerHTML=`<form id="pf"><h3>${first?'Bienvenue ! Choisis ton mot de passe':'Changer mon mot de passe'}</h3>${first?'<p class="mute small" style="margin:6px 0 0">C\'est celui que tu utiliseras pour te connecter à BAR Le Mangrove. Au moins 8 caractères.</p>':''}<label for="p1">Nouveau mot de passe</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Confirme</label><input id="p2" type="password" autocomplete="new-password"><p class="note" id="pe" style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="btn" type="submit">Enregistrer</button>${first?'':'<button class="btn ghost" type="button" data-a="close">Annuler</button>'}</div></form>`;
+ $('ov').hidden=false;$('pe').textContent='';setTimeout(()=>$('p1')?.focus(),0);
  $('pf').addEventListener('submit',async e=>{e.preventDefault();const a=$('p1').value;if(a.length<8)return $('pe').textContent='Au moins 8 caractères.';if(a!==$('p2').value)return $('pe').textContent='Les deux mots de passe ne correspondent pas.';
-  const {error}=await sb.auth.updateUser({password:a});if(error)return $('pe').textContent='Impossible de changer le mot de passe : '+error.message;close();note('Mot de passe changé.')});
+  const {error}=await sb.auth.updateUser({password:a});if(error)return $('pe').textContent='Impossible de changer le mot de passe : '+error.message;lockOv=false;mustSetPw=false;close();note(first?'Mot de passe créé. Bienvenue dans le QG !':'Mot de passe changé.')});
 }
 function render(){if(EPK)return;if(tab==='presse'&&pressDirty&&$('pf2')){renderNav();return}if(!session){renderNav();gate();return}document.body.classList.remove('locked');$('logout').hidden=false;renderNav();const I=me();if(I&&!whoInit){who=I.id;whoInit=true}$('hello').textContent=I?'Salut '+(I.name||'')+' !':'Le QG du groupe';const a=document.activeElement?.id;$('view').innerHTML=V[tab]();if(a==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
-const close=()=>{$('ov').hidden=true};
+const close=()=>{if(lockOv)return;$('ov').hidden=true};
 async function save(c,id,data){
  if(!db)return note('Connexion à la base indisponible.');
  try{if(id)await db.collection(c).doc(id).set(data);else await db.collection(c).add(data);note('')}
@@ -449,6 +450,7 @@ document.addEventListener('click',async e=>{
  else if(a==='link'||a==='unlink'){const m=S.members.find(x=>x.id===b.dataset.id);if(!m)return;const d=strip(m);if(a==='link')d.uid=myId;else delete d.uid;await save('members',m.id,d)}
  else if(a==='logout'){await sb.auth.signOut()}
  else if(a==='pw')openPw();
+ else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment : '+error.message:'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
  else if(a==='print')window.print();
  else if(a==='copyepk'){const u=location.origin+location.pathname+'?epk';try{await navigator.clipboard.writeText(u);note('Lien copié : '+u)}catch(_){note('Lien public : '+u)}}
@@ -490,13 +492,13 @@ async function loadAll(){const {data,error}=await sb.from('items').select('col,i
 function startSync(){loadAll();if(chan)return;chan=sb.channel('items-sync').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
  if(p.eventType==='DELETE'){const r=p.old||{};if(S[r.col])S[r.col]=S[r.col].filter(x=>x.id!==r.id)}else{const r=p.new;if(r&&S[r.col])applyLocal(r.col,r.id,r.data||{})}render()}).subscribe()}
 function setSession(s){const was=!!session;session=s||null;myId=session?.user?.id||null;authReady=true;
- if(session&&!was)startSync();if(!session){if(chan){sb.removeChannel(chan);chan=null}COLS.forEach(c=>S[c]=[]);whoInit=false}render()}
+ if(session&&!was)startSync();if(session&&mustSetPw)setTimeout(()=>openPw(true),0);if(!session){if(chan){sb.removeChannel(chan);chan=null}COLS.forEach(c=>S[c]=[]);whoInit=false}render()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)loadAll()});
 if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  if(EPK){loadEpk()}else{render();
  sb.auth.getSession().then(({data})=>setSession(data.session));
- sb.auth.onAuthStateChange((_e,s)=>{if((s?.user?.id||null)!==(session?.user?.id||null))setSession(s)});}
+ sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY')mustSetPw=true;if((s?.user?.id||null)!==(session?.user?.id||null))setSession(s);else if(ev==='PASSWORD_RECOVERY'&&s)openPw(true)});}
 }else{db=null;render()}
 }
 </script>
