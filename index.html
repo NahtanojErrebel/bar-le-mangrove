@@ -137,7 +137,11 @@ const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 const mem=id=>S.members.find(m=>m.id===id);
 const mcol=id=>{const i=S.members.findIndex(m=>m.id===id);return i<0?'#4d6656':PAL[i%PAL.length]};
 const mname=id=>mem(id)?.name||'';
-const me=()=>myId?S.members.find(m=>m.uid===myId):null;
+const GROUP_EMAIL='groupe@bar-le-mangrove.app';const codePw=c=>'BLM-'+c;
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(_){}};
+let localMe=lsGet('blm-me'),pendingPseudo=lsGet('blm-pseudo'),gateMsg='';
+const norm=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const me=()=>S.members.find(m=>m.id===localMe)||null;
 const note=t=>{$('note').textContent=t||''};
 const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||'');
 
@@ -146,7 +150,7 @@ const FIELDS={
  songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['notes','Notes, paroles, structure','area']],
  tasks:[['title','Tâche','text',1],['owner','Qui s\'en charge','ref','members'],['due','Échéance','date'],['area','Domaine','sel',Object.fromEntries(AREAS.map(a=>[a,a]))],['notes','Détails','area']],
  money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
- members:[['name','Prénom','text',1],['role','Rôle / instrument','text'],['email','Adresse mail','email'],['phone','Téléphone','tel']],
+ members:[['name','Prénom','text',1],['pseudo','Pseudo de connexion','text'],['role','Rôle / instrument','text'],['email','Adresse mail','email'],['phone','Téléphone','tel']],
  deadlines:[['title','Échéance','text',1],['date','Date limite','date',1],['kind','Type','sel',{ag:'Assemblée générale',admin:'Déclaration / préfecture',assurance:'Assurance',banque:'Banque / compta',cotis:'Cotisations',autre:'Autre'}],['done','Statut','sel',{'':'À faire',ok:'Fait'}],['notes','Notes (lieu, ordre du jour, pièces à fournir…)','area']],
  settings:[['name','Nom de l\'association','text',1],['statut','Forme juridique','text'],['rna','N° RNA','text'],['siren','N° SIREN','text'],['siret','N° SIRET du siège','text'],['creation','Date de création','text'],['naf','Code NAF/APE','text'],['president','Président·e','text'],['tresorier','Trésorier·e','text'],['address','Siège','text'],['notes','Notes (assurance, licence, AG, contacts…)','area']]
 };
@@ -300,13 +304,13 @@ presse(){
 membres(){
  const I=me();
  return `<div class="row sp"><h2>Le groupe</h2>${addBtn('members','Membre')}</div>
- ${myId&&!I&&S.members.length?'<p class="note" style="margin-top:16px;border-color:var(--line)">Qui es-tu ? Touchez « C\'est moi » sur votre nom pour relier votre compte : l\'appli vous saluera, mettra vos tâches et vos dispos en avant et notera ce que vous ajoutez.</p>':''}
+ ${false?'<p class="note" style="margin-top:16px;border-color:var(--line)">Qui es-tu ? Touchez « C\'est moi » sur votre nom pour relier votre compte : l\'appli vous saluera, mettra vos tâches et vos dispos en avant et notera ce que vous ajoutez.</p>':''}
  <div class="grid">${S.members.map(m=>{const t=S.tasks.filter(x=>x.owner===m.id&&!x.done).length;const mine=I&&I.id===m.id;
   return `<div class="card"><div class="row sp"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${mcol(m.id)}"></i><h3>${esc(m.name)}</h3></div><button class="btn ghost" data-a="edit" data-c="members" data-id="${esc(m.id)}">Modifier</button></div>
-  <div class="mute small" style="margin-top:4px">${esc(m.role||'—')} · ${t} tâche${t>1?'s':''} en cours · ${m.uid?(mine?'C\'est toi':'Compte relié'):'Compte non relié'}</div>
+  <div class="mute small" style="margin-top:4px">${esc(m.role||'—')} · ${t} tâche${t>1?'s':''} en cours · ${mine?'C\'est toi':'Pseudo : '+esc(m.pseudo||m.name)}</div>
   ${m.email?`<div class="small" style="margin-top:6px"><a class="sc" href="mailto:${esc(m.email)}">${esc(m.email)}</a></div>`:''}${m.phone?`<div class="small"><a class="sc" href="tel:${esc(String(m.phone).replace(/[^+0-9]/g,''))}">${esc(m.phone)}</a></div>`:''}
-  ${myId&&db?(mine?`<button class="chip" style="margin-top:12px" data-a="unlink" data-id="${esc(m.id)}">Ce n'est pas moi</button>`:(!I&&!m.uid?`<button class="btn" style="margin-top:12px" data-a="link" data-id="${esc(m.id)}">C'est moi</button>`:'')):''}</div>`}).join('')||empty('Commencez par ajouter les 2 à 4 membres du groupe : ils serviront pour les dispos, les tâches et la caisse.')}</div>
- <div class="row" style="margin-top:24px"><button class="btn ghost" data-a="pw">Changer mon mot de passe</button><span class="mute small">Connecté avec ${esc(session?.user?.email||'')}</span></div>`;
+  ${false?(mine?`<button class="chip" style="margin-top:12px" data-a="unlink" data-id="${esc(m.id)}">Ce n'est pas moi</button>`:(!I&&!m.uid?`<button class="btn" style="margin-top:12px" data-a="link" data-id="${esc(m.id)}">C'est moi</button>`:'')):''}</div>`}).join('')||empty('Commencez par ajouter les 2 à 4 membres du groupe : ils serviront pour les dispos, les tâches et la caisse.')}</div>
+ <p class="mute small" style="margin-top:24px">Connecté en tant que ${esc(I?.name||'—')}. Chacun se connecte avec son pseudo (modifiable sur sa fiche) et le code du groupe.</p>`;
 }};
 
 function openFiche(evId){
@@ -385,7 +389,7 @@ async function dlFiche(id){const f=S.fiches.find(x=>x.id===id);if(!f)return;cons
 async function delFiche(id){const f=S.fiches.find(x=>x.id===id);if(!f)return;
  const {error}=await sb.storage.from('fiches').remove([f.path]);if(error)return note('Suppression impossible : '+error.message);
  try{await db.collection('fiches').doc(id).delete()}catch(e){note('Suppression impossible.')}}
-async function autoLink(){if(!session||me())return;const em=String(session.user?.email||'').toLowerCase();const m=S.members.find(x=>!x.uid&&String(x.email||'').toLowerCase()===em&&em);
+async function autoLink(){return;const em=String(session.user?.email||'').toLowerCase();const m=S.members.find(x=>!x.uid&&String(x.email||'').toLowerCase()===em&&em);
  if(m){try{await db.collection('members').doc(m.id).set({...strip(m),uid:myId})}catch(_){}}}
 const PRESS_F=[['tagline','Accroche (une phrase)','text'],['genre','Style','text'],['bioShort','Bio courte (environ 300 caractères)','area'],['bioLong','Bio longue','area'],['lineup','Line-up (laisser vide pour reprendre les membres)','area'],['disco','Discographie / sorties','area'],['quotes','Citations presse (une par ligne : « citation » — média)','area'],['links','Liens (un par ligne : Nom | https://…)','area'],['techNote','Infos pratiques (durée de set, backline, besoins…)','area'],['contactName','Contact booking — nom','text'],['contactEmail','Contact booking — e-mail','email'],['contactPhone','Contact booking — téléphone','tel']];
 const PR=()=>S.press.find(x=>x.id==='main')||{};
@@ -421,17 +425,18 @@ function gate(){
  if(!sb){$('view').innerHTML='<div class="gate"><div class="card"><h2>Configuration manquante</h2><p class="mute small">Renseignez SUPABASE_URL et SUPABASE_KEY en haut du script de index.html.</p></div></div>';return}
  if(!authReady){$('view').innerHTML='<div class="gate"><p class="mute">Chargement…</p></div>';return}
  if($('gf'))return;
- $('view').innerHTML=`<div class="gate"><div class="card"><h2>Connexion</h2><p class="mute small" style="margin:6px 0 0">Entre ton adresse mail et ton mot de passe.</p>
- <form id="gf"><label for="g_e1">Adresse mail</label><input id="g_e1" type="email" autocomplete="username" inputmode="email">
- <label for="g_w">Mot de passe</label><input id="g_w" type="password" autocomplete="current-password">
+ $('view').innerHTML=`<div class="gate"><div class="card"><h2>Connexion</h2><p class="mute small" style="margin:6px 0 0">Entre ton pseudo et le code du groupe.</p>
+ <form id="gf"><label for="g_e1">Pseudo</label><input id="g_e1" type="text" autocomplete="username" autocapitalize="none" value="${esc(pendingPseudo)}">
+ <label for="g_w">Code</label><input id="g_w" type="password" inputmode="numeric" autocomplete="current-password">
  <p class="note" id="g_e" style="margin-top:12px"></p><button class="btn" type="submit" style="width:100%;margin-top:8px">Entrer</button></form>
- <button class="lnk" type="button" data-a="forgotpw" style="margin-top:6px">Mot de passe oublié ?</button></div></div>`;
- $('g_e').textContent='';
- $('gf').addEventListener('submit',async ev=>{ev.preventDefault();const email=$('g_e1').value.trim(),password=$('g_w').value;
-  if(!email||!password){$('g_e').textContent='Adresse mail et mot de passe obligatoires.';return}
+ <p class="mute small" style="margin:14px 0 0">Code oublié ? Demande-le au groupe.</p></div></div>`;
+ $('g_e').textContent=gateMsg;
+ $('gf').addEventListener('submit',async ev=>{ev.preventDefault();const ps=$('g_e1').value.trim(),code=$('g_w').value.trim();
+  if(!ps||!code){$('g_e').textContent='Pseudo et code obligatoires.';return}
+  pendingPseudo=ps;lsSet('blm-pseudo',ps);localMe='';lsSet('blm-me','');gateMsg='';
   const btn=ev.target.querySelector('button');btn.disabled=true;
-  const {error}=await sb.auth.signInWithPassword({email,password});btn.disabled=false;
-  if(error)$('g_e').textContent=/fetch|network/i.test(error.message)?'Connexion au serveur impossible. Réessaie.':'Adresse mail ou mot de passe incorrect.'});
+  const {error}=await sb.auth.signInWithPassword({email:GROUP_EMAIL,password:codePw(code)});btn.disabled=false;
+  if(error)$('g_e').textContent=/fetch|network/i.test(error.message)?'Connexion au serveur impossible. Réessaie.':'Code incorrect.'});
  setTimeout(()=>$('g_e1')?.focus(),0);
 }
 function openPw(first){lockOv=!!first;
@@ -495,7 +500,7 @@ document.addEventListener('click',async e=>{
  else if(a==='edit'){if(db)openForm(b.dataset.c,b.dataset.id)}
  else if(a==='setlist'&&db)openSetlist(b.dataset.id);
  else if(a==='link'||a==='unlink'){const m=S.members.find(x=>x.id===b.dataset.id);if(!m)return;const d=strip(m);if(a==='link')d.uid=myId;else delete d.uid;await save('members',m.id,d)}
- else if(a==='logout'){await sb.auth.signOut()}
+ else if(a==='logout'){localMe='';lsSet('blm-me','');await sb.auth.signOut()}
  else if(a==='pw')openPw();
  else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment. Demande à l\'admin du groupe un mot de passe provisoire.':'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
@@ -540,11 +545,14 @@ function applyLocal(c,id,d){const arr=S[c];if(!arr)return;const o={...d,id};cons
 async function up(c,id,d){const {error}=await sb.from('items').upsert({col:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;applyLocal(c,id,d);render()}
 db={collection:c=>({add:async d=>{const id=rid();await up(c,id,d);return {id}},doc:id=>({set:d=>up(c,id,d),delete:async()=>{const {error}=await sb.from('items').delete().eq('col',c).eq('id',id);if(error)throw error;S[c]=S[c].filter(x=>x.id!==id);render()}})})};
 async function loadAll(){const {data,error}=await sb.from('items').select('col,id,data').limit(10000);if(error){note('Impossible de charger les données ('+error.message+').');return}
- COLS.forEach(c=>S[c]=[]);(data||[]).forEach(r=>{if(S[r.col])S[r.col].push({...(r.data||{}),id:r.id})});note('');render();autoLink()}
+ COLS.forEach(c=>S[c]=[]);(data||[]).forEach(r=>{if(S[r.col])S[r.col].push({...(r.data||{}),id:r.id})});note('');render();checkPseudo()}
+async function checkPseudo(){if(!session||me())return;const p=norm(pendingPseudo);const m=p&&S.members.find(x=>norm(x.pseudo)===p||norm(x.name)===p);
+ if(m){localMe=m.id;lsSet('blm-me',m.id);render();return}
+ gateMsg=p?'Pseudo inconnu. Vérifie l\'orthographe ou demande au groupe ton pseudo.':'Entre ton pseudo.';await sb.auth.signOut()}
 function startSync(){loadAll();if(chan)return;chan=sb.channel('items-sync').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
  if(p.eventType==='DELETE'){const r=p.old||{};if(S[r.col])S[r.col]=S[r.col].filter(x=>x.id!==r.id)}else{const r=p.new;if(r&&S[r.col])applyLocal(r.col,r.id,r.data||{})}render()}).subscribe()}
 function setSession(s){const was=!!session;session=s||null;myId=session?.user?.id||null;authReady=true;
- if(session&&!was)startSync();if(session&&(mustSetPw||!session.user?.user_metadata?.pw_set))setTimeout(()=>openPw(true),0);if(!session){if(chan){sb.removeChannel(chan);chan=null}COLS.forEach(c=>S[c]=[]);whoInit=false}render()}
+ if(session&&!was)startSync();if(!session){if(chan){sb.removeChannel(chan);chan=null}COLS.forEach(c=>S[c]=[]);whoInit=false}render()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)loadAll()});
 if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
