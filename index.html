@@ -91,6 +91,9 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
  .ev{grid-template-columns:56px minmax(0,1fr)}.ev .dt{font-size:22px}.ev .ed{grid-column:2}
 }
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+.recs li{grid-template-columns:44px minmax(0,1fr) auto}.star{font-size:20px;color:var(--mute);min-width:44px;min-height:44px}.star.on{color:var(--red)}
+#player{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#0b0f0c;border-top:1px solid var(--line);padding:10px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}#player[hidden]{display:none}#player audio{flex:1;min-width:220px;height:40px}
+@media(max-width:700px){#player{bottom:50px}}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.ph figure{margin:0;position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.ph button{position:absolute;top:6px;right:6px;background:#000c;color:var(--ink);border-radius:4px;padding:4px 8px;font-size:13px}
 .epk{max-width:920px;margin:0 auto}.epk .cover{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;display:block;margin-bottom:22px}.epk h2{font-size:clamp(30px,5vw,46px)}.epk section{padding:22px 0;border-top:1px solid var(--line)}.epk blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--red)}.epk iframe{width:100%;border:0;border-radius:10px;margin-top:10px}
 .epk-mode nav,.epk-mode #hello{display:none}
@@ -108,15 +111,16 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
   <div class="note" id="note"></div>
   <div id="view"></div>
 </main>
+<div id="player" hidden></div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press'];
+const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs'];let recSong='';
 const EPK=new URLSearchParams(location.search).has('epk');let pressDirty=false;
 let mustSetPw=/type=(invite|recovery|signup)/.test(location.hash),lockOv=false;
 const S={};COLS.forEach(c=>S[c]=[]);
 let sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
-const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repertoire','Morceaux'],['taches','Tâches'],['asso','Asso'],['fiches','Fiches'],['presse','Presse'],['membres','Membres']];
+const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repetes','Répètes'],['repertoire','Morceaux'],['taches','Tâches'],['asso','Asso'],['fiches','Fiches'],['presse','Presse'],['membres','Membres']];
 if(tab==='finances')tab='asso';if(!TABS.some(t=>t[0]===tab))tab='accueil';
 const PAL=['#3fbf7a','#9fe0b7','#1f8a55','#c9f2d8','#5fa77d','#2e5e43'];
 const TYPES={concert:'Concert',repete:'Répète',studio:'Studio',autre:'Autre'};
@@ -258,6 +262,19 @@ asso(){
  ${cats.length?cats.map(k=>`<div class="month">${esc(DOCCAT[k])}</div><ul class="list">${docs.filter(d=>d.cat===k).map(d=>`<li class="task" style="grid-template-columns:minmax(0,1fr) auto auto"><div><div>${esc(d.title||d.name)}</div><div class="small mute">${esc(d.name)} · ${esc(kb(d.size))} · ${esc(fd(new Date(d.created||0).toISOString().slice(0,10),{day:'numeric',month:'short',year:'numeric'}))}${d.addedBy&&mname(d.addedBy)?' · '+esc(mname(d.addedBy)):''}</div></div><button class="btn ghost" data-a="dldoc" data-id="${esc(d.id)}">⤓</button><button class="btn ghost" data-a="deldoc" data-id="${esc(d.id)}">Supprimer</button></li>`).join('')}</ul>`).join(''):empty('Déposez ici les statuts, le récépissé de déclaration, les PV d\'AG, l\'attestation d\'assurance, le RIB…')}
  <div style="margin-top:48px;padding-top:28px;border-top:1px solid var(--line)">${V.finances()}</div>`;
 },
+repetes(){
+ const used=[...new Set(S.recs.flatMap(r=>Array.isArray(r.songs)?r.songs:[]))].map(id=>S.songs.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+ const list=[...S.recs].filter(r=>!recSong||(r.songs||[]).includes(recSong)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0));
+ let cur='',body='';list.forEach(r=>{const mo=fd(r.date,{month:'long',year:'numeric'})||'Sans date';if(mo!==cur){if(cur)body+='</ul>';body+=`<div class="month">${esc(mo)}</div><ul class="list recs">`;cur=mo}
+  const sg=(r.songs||[]).map(id=>S.songs.find(s=>s.id===id)?.title).filter(Boolean);const link=/^https:\/\//.test(String(r.url||''));
+  body+=`<li class="task"><button class="star ${r.star?'on':''}" data-a="starrec" data-id="${esc(r.id)}" aria-label="Bonne prise">${r.star?'★':'☆'}</button>
+  <div><div class="t"><b>${esc(r.title||r.name||'Enregistrement')}</b></div><div class="small mute">${esc(fd(r.date,{weekday:'short',day:'numeric',month:'short'}))}${sg.length?' · '+sg.map(esc).join(', '):''}${r.size?' · '+esc(kb(r.size)):''}${r.addedBy&&mname(r.addedBy)?' · '+esc(mname(r.addedBy)):''}</div>${r.notes?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${esc(r.notes)}</div>`:''}</div>
+  <div class="row">${r.path?`<button class="btn" data-a="playrec" data-id="${esc(r.id)}">▶ Écouter</button><button class="btn ghost" data-a="dlrec" data-id="${esc(r.id)}" aria-label="Télécharger">⤓</button>`:''}${link?`<a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(r.url)}" target="_blank" rel="noopener">Ouvrir le lien</a>`:''}<button class="btn ghost" data-a="uprec" data-id="${esc(r.id)}">…</button></div></li>`});
+ if(cur)body+='</ul>';
+ return `<div class="row sp"><div><h2>Répètes</h2><p class="mute small" style="margin:4px 0 0">Tous les enregistrements de répétition, à réécouter ensemble. ★ = bonne prise.</p></div><button class="btn" data-a="uprec">+ Ajouter un enregistrement</button></div>
+ ${used.length?`<div class="row" style="margin:16px 0 0"><button class="chip ${recSong?'':'on'}" data-a="recsong" data-v="">Tous</button>${used.map(s=>`<button class="chip ${recSong===s.id?'on':''}" data-a="recsong" data-v="${esc(s.id)}">${esc(s.title)}</button>`).join('')}</div>`:''}
+ ${body||empty(recSong?'Aucun enregistrement pour ce morceau.':'Ajoutez votre premier enregistrement de répète : un fichier audio (50 Mo max) ou un lien Drive, Dropbox, WeTransfer…')}`;
+},
 fiches(){
  const g=ficheGen();const up=S.events.filter(e=>e.type==='concert'&&e.date>=today()).sort(byDate);
  const all=[...S.fiches].sort((a,b)=>(b.created||0)-(a.created||0));
@@ -331,6 +348,36 @@ async function dlFile(f){if(!f)return;const w=window.open('','_blank');
  if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl}
 async function delFile(c,f){if(!f)return;const {error}=await sb.storage.from('fiches').remove([f.path]);if(error)return note('Suppression impossible : '+error.message);
  try{await db.collection(c).doc(f.id).delete()}catch(e){note('Suppression impossible.')}}
+function openRec(id){
+ const it=id?S.recs.find(x=>x.id===id):null;const reps=S.events.filter(e=>e.type==='repete').sort(byDate).reverse();const songs=[...S.songs].sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+ $('sheet').innerHTML=`<form id="rf"><h3>${it?'Modifier l\'enregistrement':'Ajouter un enregistrement'}</h3>
+ <label for="r_title">Titre *</label><input id="r_title" value="${esc(it?.title||'')}" placeholder="Ex. Filage complet, Spiral out prise 3">
+ <label for="r_date">Date</label><input id="r_date" type="date" value="${esc(it?.date||today())}">
+ ${reps.length?`<label for="r_ev">Répète</label><select id="r_ev"><option value="">—</option>${reps.map(e=>`<option value="${esc(e.id)}" data-d="${esc(e.date)}" ${it?.event===e.id?'selected':''}>${esc(fd(e.date,{day:'numeric',month:'short',year:'numeric'}))} · ${esc(e.title)}</option>`).join('')}</select>`:''}
+ ${songs.length?`<label>Morceaux joués</label><div class="row">${songs.map(s=>`<label class="chip" style="margin:0;display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" value="${esc(s.id)}" class="r_song" style="width:18px;min-height:18px" ${(it?.songs||[]).includes(s.id)?'checked':''}>${esc(s.title)}</label>`).join('')}</div>`:''}
+ ${it?'':`<label for="r_file">Fichier audio (50 Mo max)</label><input id="r_file" type="file" accept="audio/*,video/*,.m4a,.wav,.mp3,.aif,.aiff,.flac,.ogg">`}
+ <label for="r_url">${it?.path?'Lien externe (optionnel)':'ou lien (Drive, Dropbox, WeTransfer…)'}</label><input id="r_url" type="url" value="${esc(it?.url||'')}" placeholder="https://…">
+ <label for="r_notes">Notes (ce qui marche, ce qui est à retravailler…)</label><textarea id="r_notes">${esc(it?.notes||'')}</textarea>
+ <p class="note" id="re" style="margin-top:12px"></p><div class="row sp" style="margin-top:16px"><div class="row"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div>${it?'<button class="btn ghost" type="button" id="rdel">Supprimer</button>':''}</div></form>`;
+ $('ov').hidden=false;$('re').textContent='';
+ $('r_ev')?.addEventListener('change',e=>{const d=e.target.selectedOptions[0]?.dataset.d;if(d)$('r_date').value=d});
+ $('rf').addEventListener('submit',async ev=>{ev.preventDefault();const err=t=>{$('re').textContent=t};const title=$('r_title').value.trim();if(!title)return err('Donne un titre à l\'enregistrement.');
+  const url=$('r_url').value.trim();if(url&&!/^https:\/\//.test(url))return err('Le lien doit commencer par https://');
+  const file=$('r_file')?.files[0];if(!it&&!file&&!url)return err('Ajoute un fichier audio ou un lien.');
+  const d={...(it?strip(it):{created:Date.now(),addedBy:me()?.id||''}),title,date:$('r_date').value,event:$('r_ev')?.value||'',songs:[...document.querySelectorAll('.r_song:checked')].map(x=>x.value),url,notes:$('r_notes').value.trim()};
+  const btn=ev.target.querySelector('button[type=submit]');btn.disabled=true;
+  if(file){if(file.size>50*1048576){btn.disabled=false;return err('Fichier trop lourd (50 Mo max). Exporte-le en MP3, ou colle plutôt un lien Drive/Dropbox.')}
+   btn.textContent='Envoi…';const path='repetes/'+Date.now()+'-'+file.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-70);
+   const {error}=await sb.storage.from('fiches').upload(path,file,{contentType:file.type||'audio/mpeg',upsert:false});
+   if(error){btn.disabled=false;btn.textContent='Enregistrer';return err('Envoi impossible : '+error.message)}d.path=path;d.name=file.name;d.size=file.size}
+  try{await save('recs',it?.id,d);close();note(it?'Enregistrement modifié.':'Enregistrement ajouté.')}catch(e){btn.disabled=false;btn.textContent='Enregistrer';err('Enregistrement impossible.')}});
+ const del=$('rdel');if(del)del.addEventListener('click',async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Confirmer la suppression';return}close();
+  if(it.path){const {error}=await sb.storage.from('fiches').remove([it.path]);if(error)return note('Suppression impossible : '+error.message)}try{await db.collection('recs').doc(it.id).delete()}catch(e){note('Suppression impossible.')}});
+}
+async function playRec(id){const r=S.recs.find(x=>x.id===id);if(!r?.path)return;const {data,error}=await sb.storage.from('fiches').createSignedUrl(r.path,3600*3);
+ if(error||!data?.signedUrl)return note('Lecture impossible : '+(error?.message||'lien indisponible'));
+ const pl=$('player');pl.innerHTML='';const t=document.createElement('b');t.className='small';t.textContent='♪ '+(r.title||r.name||'');const a=document.createElement('audio');a.controls=true;a.preload='auto';a.src=data.signedUrl;
+ const x=document.createElement('button');x.className='chip';x.textContent='Fermer';x.addEventListener('click',()=>{a.pause();pl.hidden=true;pl.innerHTML=''});pl.append(t,a,x);pl.hidden=false;a.play().catch(()=>{})}
 async function dlFiche(id){const f=S.fiches.find(x=>x.id===id);if(!f)return;const w=window.open('','_blank');
  const {data,error}=await sb.storage.from('fiches').createSignedUrl(f.path,600,{download:f.name});
  if(error||!data?.signedUrl){if(w)w.close();return note('Téléchargement impossible : '+(error?.message||'lien indisponible'))}
@@ -452,6 +499,11 @@ document.addEventListener('click',async e=>{
  else if(a==='pw')openPw();
  else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment. Demande à l\'admin du groupe un mot de passe provisoire.':'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
+ else if(a==='uprec')openRec(b.dataset.id||'');
+ else if(a==='playrec')playRec(b.dataset.id);
+ else if(a==='dlrec')dlFile(S.recs.find(x=>x.id===b.dataset.id));
+ else if(a==='recsong'){recSong=b.dataset.v;render()}
+ else if(a==='starrec'){const r=S.recs.find(x=>x.id===b.dataset.id);if(r)await save('recs',r.id,{...strip(r),star:!r.star})}
  else if(a==='print')window.print();
  else if(a==='copyepk'){const u=location.origin+location.pathname+'?epk';try{await navigator.clipboard.writeText(u);note('Lien copié : '+u)}catch(_){note('Lien public : '+u)}}
  else if(a==='delphoto'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}const P=PR();const ph=(P.photos||[])[+b.dataset.i];if(!ph)return;await sb.storage.from('presse').remove([ph.path]);await savePress({photos:P.photos.filter((_,i)=>i!==+b.dataset.i)})}
