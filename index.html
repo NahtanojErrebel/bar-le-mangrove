@@ -1,0 +1,357 @@
+<p>
+  test (a) {b}
+</p><!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAR Le Mangrove</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* VOICE: backstage, direct, le QG d'un groupe en tournée
+   IDEA: la feuille de route collée au mur des loges, sous un projecteur
+   PICTURE: la prochaine date en grand, comme une affiche de concert éclairée
+   COLOUR and TYPE: noir et vert uniquement, vert mangrove en accent ; Special Elite + Courier Prime
+   LAYOUT: onglets en haut (barre en bas sur mobile), listes à dates suspendues */
+:root{color-scheme:dark;--bg:#070908;--panel:#0e130f;--line:#1d2b22;--ink:#d4e8da;--mute:#7e9886;--red:#3fbf7a;--red2:#2f7a50;--ok:#3fbf7a;--warn:#9fe0b7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Courier Prime","Courier New",monospace;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.big{font-family:"Special Elite","Courier Prime",monospace;font-weight:400;line-height:1.15;margin:0;text-wrap:balance;letter-spacing:.01em}
+h2{font-size:clamp(22px,3vw,28px)}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{position:relative;padding:22px max(5vw,16px) 0;background:radial-gradient(60% 140% at 85% -20%,#3fbf7a26,transparent 70%),radial-gradient(40% 90% at 10% -30%,#3fbf7a14,transparent 70%)}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:clamp(24px,3.6vw,32px);letter-spacing:.04em}
+.brand span{color:var(--mute)}
+nav{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--line)}
+nav button{padding:12px 14px;min-height:44px;color:var(--mute);border-bottom:3px solid transparent;font-weight:500}
+nav button.on{color:var(--ink);border-color:var(--red)}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px}
+.note{background:#0f2418;border:1px solid var(--red2);padding:10px 14px;border-radius:10px;margin-bottom:16px}
+.note:empty{display:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.btn{background:var(--red);color:#030504;font-weight:700;padding:10px 16px;min-height:44px;border-radius:4px;font-size:14px;letter-spacing:.02em}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chip{padding:8px 12px;min-height:40px;border-radius:4px;border:1px solid var(--line);color:var(--mute);font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center;padding:clamp(22px,4vw,40px);border-radius:20px;background:linear-gradient(135deg,#10241a,#0b0f0c 60%);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:-40% -10% auto auto;width:60%;height:180%;background:radial-gradient(closest-side,#3fbf7a1c,transparent);pointer-events:none}
+.stamp{text-align:center;border:2px solid var(--red);border-radius:14px;padding:12px 18px;min-width:110px}
+.stamp .d{font-size:44px;font-family:"Special Elite",monospace;line-height:1.1}
+.stamp .m{text-transform:capitalize;color:var(--red);font-weight:700}
+.hero h2{font-size:clamp(24px,3.6vw,32px)}
+.mute{color:var(--mute)}.small{font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:#3fbf7a14;color:var(--mute);white-space:nowrap}
+.tag.concert{background:#3fbf7a2a;color:#8fdcab}.tag.repete{background:#3fbf7a24;color:var(--ok)}.tag.studio{background:#9fe0b724;color:var(--warn)}
+.list{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
+.ev .dt{font-family:"Special Elite",monospace;font-size:26px;line-height:1.1;text-align:right}
+.ev .dt small{display:block;font-size:13px;font-family:"Courier Prime",monospace;color:var(--mute);text-transform:capitalize}
+.month{margin:26px 0 4px;color:var(--red);font-weight:700;text-transform:capitalize}
+.avail{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.av{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;min-height:36px;border-radius:999px;border:1px solid var(--line);font-size:13px}
+.av i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.locked nav,.locked #hello{display:none}.gate{max-width:440px;margin:6vh auto 0}.gate .card{padding:28px}.lnk{color:var(--red);text-decoration:underline;padding:8px 0;min-height:44px}
+.av.me{box-shadow:0 0 0 2px var(--ink)}.av.oui{border-color:var(--ok);color:var(--ok)}.av.non{border-color:var(--red);color:#8fdcab;text-decoration:line-through}.av.q{border-color:var(--warn);color:var(--warn)}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;margin:auto}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#000}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.late{color:var(--red);font-weight:700;text-decoration:underline}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:14px;border-top:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#3fbf7a0a}
+.kpi{font-size:clamp(24px,3.4vw,30px)}
+.pos{color:var(--ok)}.neg{color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:#3fbf7a14;overflow:hidden;margin-top:6px}.bar b{display:block;height:100%;border-radius:5px}
+input,select,textarea{width:100%;background:#050706;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+.ov{position:fixed;inset:0;background:#000c;display:grid;place-items:center;padding:16px;z-index:20}
+.ov[hidden]{display:none}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px;margin-top:16px}
+.sl li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ib{width:40px;height:40px;border-radius:10px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;white-space:nowrap;padding:4px 0;margin-right:10px}a.sc:hover{text-decoration:underline}
+@media(max-width:700px){
+ nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:#070908f2;backdrop-filter:blur(8px);border-top:1px solid var(--line);border-bottom:0;z-index:10;justify-content:space-around;gap:0;padding-bottom:env(safe-area-inset-bottom)}
+ nav button{flex:1;padding:14px 2px;font-size:13px;border-bottom:0;border-top:3px solid transparent}
+ nav button.on{border-top-color:var(--red)}
+ .hero{grid-template-columns:1fr}.stamp{justify-self:start}
+ .ev{grid-template-columns:56px minmax(0,1fr)}.ev .dt{font-size:22px}.ev .ed{grid-column:2}
+}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.hero::after{animation:sway 9s ease-in-out infinite alternate}@keyframes sway{to{transform:translateX(-18%)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>BAR Le Mangrove</h1><span id="hello">Le QG du groupe</span><button class="chip" id="logout" data-a="logout" hidden style="margin-left:auto">Se déconnecter</button></div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="note" id="note"></div>
+  <div id="view"></div>
+</main>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<script>
+{
+const COLS=['members','events','songs','setlists','tasks','money','settings'];
+const S={};COLS.forEach(c=>S[c]=[]);
+let sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
+const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repertoire','Morceaux'],['taches','Tâches'],['finances','Caisse'],['membres','Membres']];
+if(!TABS.some(t=>t[0]===tab))tab='accueil';
+const PAL=['#3fbf7a','#9fe0b7','#1f8a55','#c9f2d8','#5fa77d','#2e5e43'];
+const TYPES={concert:'Concert',repete:'Répète',studio:'Studio',autre:'Autre'};
+const STAT={rode:'Rodé',travail:'En travail',idee:'Idée'};
+const AREAS=['Booking','Com & réseaux','Studio','Matériel','Admin','Autre'];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const fd=(s,o)=>{const d=pd(s);return d?d.toLocaleDateString('fr-FR',o):''};
+const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n||0);
+const secs=s=>{const m=String(s||'').match(/^(\d+):(\d{1,2})$/);return m?(+m[1])*60+(+m[2]):0};
+const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+const mem=id=>S.members.find(m=>m.id===id);
+const mcol=id=>{const i=S.members.findIndex(m=>m.id===id);return i<0?'#4d6656':PAL[i%PAL.length]};
+const mname=id=>mem(id)?.name||'';
+const me=()=>myId?S.members.find(m=>m.uid===myId):null;
+const note=t=>{$('note').textContent=t||''};
+const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||'');
+
+const FIELDS={
+ events:[['title','Titre','text',1],['type','Type','sel',TYPES],['date','Date','date',1],['time','Heure','time'],['place','Lieu','text'],['setlist','Setlist','ref','setlists'],['fee','Cachet prévu (€, facturé par l\'asso)','num'],['notes','Notes (contact, horaires, matos…)','area']],
+ songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['notes','Notes, paroles, structure','area']],
+ tasks:[['title','Tâche','text',1],['owner','Qui s\'en charge','ref','members'],['due','Échéance','date'],['area','Domaine','sel',Object.fromEntries(AREAS.map(a=>[a,a]))],['notes','Détails','area']],
+ money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
+ members:[['name','Prénom','text',1],['role','Rôle / instrument','text']],
+ settings:[['name','Nom de l\'association','text',1],['statut','Forme juridique','text'],['rna','N° RNA','text'],['siret','N° SIRET','text'],['president','Président·e','text'],['tresorier','Trésorier·e','text'],['address','Siège','text'],['notes','Notes (assurance, licence, AG, contacts…)','area']]
+};
+const TITLES={events:'une date',songs:'un morceau',tasks:'une tâche',money:'une opération',members:'un membre',settings:'l\'association'};
+
+function renderNav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}
+function availHtml(e){
+ if(!S.members.length)return '';
+ return `<div class="avail">${S.members.map(m=>{const v=(e.avail||{})[m.id];const c=v==='oui'?'oui':v==='non'?'non':v==='?'?'q':'';
+  return `<button class="av ${c} ${me()?.id===m.id?'me':''}" data-a="avail" data-id="${esc(e.id)}" data-m="${esc(m.id)}" title="Changer la dispo"><i style="background:${mcol(m.id)}"></i>${esc(m.name)}${v==='?'?' ?':''}</button>`}).join('')}</div>`;
+}
+function evRow(e){
+ const sl=S.setlists.find(s=>s.id===e.setlist);
+ return `<li class="ev"><div class="dt">${esc(fd(e.date,{day:'numeric'}))}<small>${esc(fd(e.date,{weekday:'short'}))}</small></div>
+ <div><div class="row"><span class="tag ${esc(e.type)}">${esc(TYPES[e.type]||'Autre')}</span>${e.time?`<span class="mute small">${esc(e.time)}</span>`:''}</div>
+ <h3 style="margin-top:6px">${esc(e.title)}</h3><div class="mute small">${esc(e.place)}${sl?' · Setlist : '+esc(sl.name):''}${e.fee?' · '+esc(eur(+e.fee)):''}</div>
+ ${e.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(e.notes)}</div>`:''}${availHtml(e)}</div>
+ <button class="btn ghost ed" data-a="edit" data-c="events" data-id="${esc(e.id)}">Modifier</button></li>`;
+}
+function taskRow(t){
+ const late=t.due&&!t.done&&t.due<today();
+ return `<li class="task ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-a="done" data-id="${esc(t.id)}" aria-label="Fait">${t.done?'✓':''}</button>
+ <div><div class="t">${esc(t.title)}</div><div class="small mute">${t.area?esc(t.area)+' · ':''}${t.owner?`<span style="color:${mcol(t.owner)}">${esc(mname(t.owner))}</span>`:'Personne'}${t.due?` · <span class="${late?'late':''}">${esc(fd(t.due,{day:'numeric',month:'short'}))}</span>`:''}</div></div>
+ <button class="btn ghost" data-a="edit" data-c="tasks" data-id="${esc(t.id)}">…</button></li>`;
+}
+function money(){let r=0,d=0,c=0;S.money.forEach(x=>{const a=+x.amount||0;if(x.kind==='depense')d+=a;else{r+=a;if(x.kind==='cachet')c+=a}});return {r,d,c,s:r-d}}
+const ASSO=()=>Object.assign({name:'Slow On Steroids',statut:'Association loi 1901'},S.settings.find(x=>x.id==='asso')||{});
+const scLinks=x=>(Array.isArray(x.sc)?x.sc:[]).filter(l=>/^https:\/\//.test(String(l.url))).map(l=>`<a class="sc" href="${esc(l.url)}" target="_blank" rel="noopener">▶ ${esc(l.label||'SoundCloud')}</a>`).join(' ');
+const addBtn=(c,l)=>`<button class="btn" data-a="new" data-c="${c}" ${db?'':'disabled'}>+ ${l}</button>`;
+const empty=t=>`<div class="empty">${t}</div>`;
+
+const V={
+accueil(){
+ const up=S.events.filter(e=>e.date>=today()).sort(byDate);const n=up[0];
+ const I=me();const open=S.tasks.filter(t=>!t.done&&(!I||t.owner===I.id)).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+ const m=money();const rode=S.songs.filter(s=>s.status==='rode').length;
+ let hero;
+ if(n){const days=Math.round((pd(n.date)-pd(today()))/864e5);
+  hero=`<div class="hero"><div class="stamp"><div class="m">${esc(fd(n.date,{weekday:'long'}))}</div><div class="d">${esc(fd(n.date,{day:'numeric'}))}</div><div class="m">${esc(fd(n.date,{month:'long'}))}</div></div>
+  <div><div class="row"><span class="tag ${esc(n.type)}">${esc(TYPES[n.type]||'Autre')}</span><span class="mute small">${days===0?'Aujourd\'hui':days===1?'Demain':'Dans '+days+' jours'}${n.time?' · '+esc(n.time):''}</span></div>
+  <h2 style="margin:8px 0 4px">${esc(n.title)}</h2><div class="mute">${esc(n.place)}</div>${availHtml(n)}
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-a="edit" data-c="events" data-id="${esc(n.id)}">Détails</button><button class="btn ghost" data-a="tab" data-k="agenda">Tout l'agenda (${up.length})</button></div></div></div>`;
+ }else hero=`<div class="hero"><div class="stamp"><div class="d">—</div><div class="m">rien</div></div><div><h2>Aucune date à venir</h2><p class="mute">Ajoutez la prochaine répète ou le prochain concert.</p>${addBtn('events','Ajouter une date')}</div></div>`;
+ return hero+`<div class="grid">
+ <div class="card"><div class="row sp"><h3>${I?'Mes tâches':'À faire'}</h3><span class="mute small">${open.length} en cours</span></div><ul class="list" style="margin-top:8px">${open.slice(0,5).map(taskRow).join('')||'<li class="mute small" style="padding:10px 0">Rien en attente.</li>'}</ul><div class="row" style="margin-top:10px">${addBtn('tasks','Tâche')}<button class="btn ghost" data-a="tab" data-k="taches">Toutes</button></div></div>
+ <div class="card"><h3>Caisse · ${esc(ASSO().name)}</h3><div class="big kpi ${m.s<0?'neg':''}" style="margin-top:10px">${esc(eur(m.s))}</div><div class="mute small">${esc(eur(m.r))} de recettes · ${esc(eur(m.d))} de dépenses</div><div class="row" style="margin-top:14px">${addBtn('money','Opération')}<button class="btn ghost" data-a="tab" data-k="finances">Détail</button></div></div>
+ <div class="card"><h3>Répertoire</h3><div class="big kpi" style="margin-top:10px">${S.songs.length} <span class="small mute" style="font-family:'Courier Prime',monospace">morceaux</span></div><div class="mute small">${rode} rodés · ${S.songs.filter(s=>s.status==='travail').length} en travail · ${S.setlists.length} setlists</div><div class="row" style="margin-top:14px">${addBtn('songs','Morceau')}<button class="btn ghost" data-a="tab" data-k="repertoire">Voir</button></div></div>
+ </div>`;
+},
+agenda(){
+ const t=today();const list=S.events.filter(e=>past?e.date<t:e.date>=t||!e.date).sort(byDate);if(past)list.reverse();
+ let cur='',h='';list.forEach(e=>{const mo=fd(e.date,{month:'long',year:'numeric'})||'Sans date';if(mo!==cur){if(cur)h+='</ul>';h+=`<div class="month">${esc(mo)}</div><ul class="list">`;cur=mo}h+=evRow(e)});if(cur)h+='</ul>';
+ return `<div class="row sp"><h2>Agenda</h2>${addBtn('events','Nouvelle date')}</div>
+ <div class="row" style="margin-top:14px"><button class="chip ${past?'':'on'}" data-a="past" data-v="0">À venir</button><button class="chip ${past?'on':''}" data-a="past" data-v="1">Passées</button><span class="mute small">Touchez un prénom pour indiquer sa dispo : oui → non → peut-être.</span></div>
+ ${h||empty(past?'Aucune date passée.':'Aucune date prévue pour l\'instant.')}`;
+},
+repertoire(){
+ const s=S.songs.filter(x=>!q||String(x.title||'').toLowerCase().includes(q.toLowerCase())).sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+ const tot=S.songs.reduce((a,x)=>a+secs(x.dur),0);
+ return `<div class="row sp"><h2>Répertoire</h2>${addBtn('songs','Morceau')}</div>
+ <p class="mute small">${S.songs.length} morceaux · ${mmss(tot)} de musique au total</p>
+ <input id="q" placeholder="Rechercher un morceau" value="${esc(q)}" style="max-width:360px">
+ ${s.length?`<table class="stack" style="margin-top:10px"><thead><tr><th>Titre</th><th>Tonalité</th><th class="n">BPM</th><th class="n">Durée</th><th>Statut</th><th>Écouter</th></tr></thead><tbody>${s.map(x=>`<tr class="click" data-a="edit" data-c="songs" data-id="${esc(x.id)}"><td><b>${esc(x.title)}</b></td><td>${esc(x.key)}</td><td class="n">${esc(x.bpm)}</td><td class="n">${esc(x.dur)}</td><td><span class="tag ${x.status==='rode'?'repete':x.status==='travail'?'studio':''}">${esc(STAT[x.status]||'—')}</span></td><td>${scLinks(x)}</td></tr>`).join('')}</tbody></table>`:empty(q?'Aucun morceau ne correspond.':'Ajoutez vos premiers morceaux.')}
+ <div class="row sp" style="margin-top:36px"><h2>Setlists</h2><button class="btn" data-a="setlist" ${db?'':'disabled'}>+ Setlist</button></div>
+ <div class="grid">${S.setlists.map(l=>{const ids=l.songs||[];const d=ids.reduce((a,i)=>a+secs(S.songs.find(x=>x.id===i)?.dur),0);
+  return `<button class="card" style="text-align:left" data-a="setlist" data-id="${esc(l.id)}"><h3>${esc(l.name)}</h3><div class="mute small">${ids.length} morceaux · ${mmss(d)}</div><ol class="small" style="margin:10px 0 0;padding-left:20px">${ids.slice(0,6).map(i=>`<li>${esc(S.songs.find(x=>x.id===i)?.title||'?')}</li>`).join('')}${ids.length>6?'<li style="list-style:none">…</li>':''}</ol></button>`}).join('')||empty('Pas encore de setlist.')}</div>`;
+},
+taches(){
+ const l=S.tasks.filter(t=>(who==='all'||t.owner===who)&&(showDone||!t.done)).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
+ return `<div class="row sp"><h2>Tâches & projets</h2>${addBtn('tasks','Tâche')}</div>
+ <div class="row" style="margin:14px 0"><button class="chip ${who==='all'?'on':''}" data-a="who" data-v="all">Tout le monde</button>${S.members.map(m=>`<button class="chip ${who===m.id?'on':''}" data-a="who" data-v="${esc(m.id)}">${esc(m.name)}</button>`).join('')}<button class="chip ${showDone?'on':''}" data-a="showdone">Afficher les faites</button></div>
+ ${l.length?`<ul class="list">${l.map(taskRow).join('')}</ul>`:empty('Rien à faire ici.')}`;
+},
+finances(){
+ const m=money();const adv={};S.money.forEach(x=>{if(x.kind==='depense'&&x.paidBy)adv[x.paidBy]=(adv[x.paidBy]||0)+(+x.amount||0)});
+ const max=Math.max(1,...Object.values(adv));const l=[...S.money].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const prevu=S.events.filter(e=>e.date>=today()&&e.fee).reduce((a,e)=>a+(+e.fee||0),0);
+ const A=ASSO();const info=[['Forme',A.statut],['RNA',A.rna],['SIRET',A.siret],['Président·e',A.president],['Trésorier·e',A.tresorier],['Siège',A.address]].filter(x=>x[1]);
+ return `<div class="row sp"><div><h2>Caisse · ${esc(A.name)}</h2><p class="mute small" style="margin:4px 0 0">Les comptes de l'association, la structure qui facture et encaisse les cachets du groupe.</p></div>${addBtn('money','Opération')}</div>
+ <div class="card" style="margin-top:20px"><div class="row sp"><h3>L'association</h3><button class="btn ghost" data-a="asso" ${db?'':'disabled'}>Modifier</button></div>${info.length?`<dl class="small" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px 24px;margin:12px 0 0">${info.map(([k,v])=>`<div><dt class="mute">${esc(k)}</dt><dd style="margin:0">${esc(v)}</dd></div>`).join('')}</dl>`:''}${A.notes?`<p class="small" style="white-space:pre-wrap;margin:12px 0 0">${esc(A.notes)}</p>`:''}${!A.rna&&!A.siret?'<p class="mute small" style="margin:10px 0 0">Ajoutez le RNA, le SIRET et le bureau pour les avoir sous la main au moment de facturer un cachet.</p>':''}</div>
+ <div class="grid"><div class="card"><div class="mute small">Solde de l'asso</div><div class="big kpi ${m.s<0?'neg':''}">${esc(eur(m.s))}</div></div>
+ <div class="card"><div class="mute small">Cachets encaissés</div><div class="big kpi pos">${esc(eur(m.c))}</div><div class="mute small">${esc(eur(m.r))} de recettes au total</div></div>
+ <div class="card"><div class="mute small">Dépenses</div><div class="big kpi neg">${esc(eur(m.d))}</div></div>
+ <div class="card"><div class="mute small">Cachets prévus (dates à venir)</div><div class="big kpi">${esc(eur(prevu))}</div></div></div>
+ <div class="card" style="margin-top:16px"><h3>Avancé par chacun</h3><p class="mute small">Dépenses payées de sa poche, à rembourser par l'association.</p>
+ ${S.members.map(x=>`<div style="margin-top:10px"><div class="row sp"><span>${esc(x.name)}</span><b>${esc(eur(adv[x.id]||0))}</b></div><div class="bar"><b style="width:${((adv[x.id]||0)/max*100).toFixed(1)}%;background:${mcol(x.id)}"></b></div></div>`).join('')||'<p class="mute small">Ajoutez les membres du groupe.</p>'}</div>
+ <h3 style="margin-top:28px">Opérations</h3>
+ ${l.length?`<table class="stack"><thead><tr><th>Date</th><th>Libellé</th><th>Par</th><th class="n">Montant</th></tr></thead><tbody>${l.map(x=>`<tr class="click" data-a="edit" data-c="money" data-id="${esc(x.id)}"><td>${esc(fd(x.date,{day:'numeric',month:'short',year:'2-digit'}))}</td><td>${esc(x.label)}${x.addedBy&&mname(x.addedBy)?`<div class="small mute">ajouté par ${esc(mname(x.addedBy))}</div>`:''}${x.kind==='cachet'?' <span class="tag concert">Cachet</span>':''}</td><td>${esc(mname(x.paidBy)||'Asso')}</td><td class="n ${x.kind==='depense'?'neg':'pos'}">${x.kind==='depense'?'−':'+'}${esc(eur(+x.amount))}</td></tr>`).join('')}</tbody></table>`:empty('Aucune opération enregistrée.')}`;
+},
+membres(){
+ const I=me();
+ return `<div class="row sp"><h2>Le groupe</h2>${addBtn('members','Membre')}</div>
+ ${myId&&!I&&S.members.length?'<p class="note" style="margin-top:16px;border-color:var(--line)">Qui es-tu ? Touchez « C\'est moi » sur votre nom pour relier votre compte : l\'appli vous saluera, mettra vos tâches et vos dispos en avant et notera ce que vous ajoutez.</p>':''}
+ <div class="grid">${S.members.map(m=>{const t=S.tasks.filter(x=>x.owner===m.id&&!x.done).length;const mine=I&&I.id===m.id;
+  return `<div class="card"><div class="row sp"><div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${mcol(m.id)}"></i><h3>${esc(m.name)}</h3></div><button class="btn ghost" data-a="edit" data-c="members" data-id="${esc(m.id)}">Modifier</button></div>
+  <div class="mute small" style="margin-top:4px">${esc(m.role||'—')} · ${t} tâche${t>1?'s':''} en cours · ${m.uid?(mine?'C\'est toi':'Compte relié'):'Compte non relié'}</div>
+  ${myId&&db?(mine?`<button class="chip" style="margin-top:12px" data-a="unlink" data-id="${esc(m.id)}">Ce n'est pas moi</button>`:(!I&&!m.uid?`<button class="btn" style="margin-top:12px" data-a="link" data-id="${esc(m.id)}">C'est moi</button>`:'')):''}</div>`}).join('')||empty('Commencez par ajouter les 2 à 4 membres du groupe : ils serviront pour les dispos, les tâches et la caisse.')}</div>
+ <div class="row" style="margin-top:24px"><button class="btn ghost" data-a="pw">Changer mon mot de passe</button><span class="mute small">Connecté avec ${esc(session?.user?.email||'')}</span></div>`;
+}};
+
+function gate(){
+ document.body.classList.add('locked');$('logout').hidden=true;
+ if(!sb){$('view').innerHTML='<div class="gate"><div class="card"><h2>Configuration manquante</h2><p class="mute small">Renseignez SUPABASE_URL et SUPABASE_KEY en haut du script de index.html.</p></div></div>';return}
+ if(!authReady){$('view').innerHTML='<div class="gate"><p class="mute">Chargement…</p></div>';return}
+ if($('gf'))return;
+ $('view').innerHTML=`<div class="gate"><div class="card"><h2>Connexion</h2><p class="mute small" style="margin:6px 0 0">Entre ton adresse mail et ton mot de passe.</p>
+ <form id="gf"><label for="g_e1">Adresse mail</label><input id="g_e1" type="email" autocomplete="username" inputmode="email">
+ <label for="g_w">Mot de passe</label><input id="g_w" type="password" autocomplete="current-password">
+ <p class="note" id="g_e" style="margin-top:12px"></p><button class="btn" type="submit" style="width:100%;margin-top:8px">Entrer</button></form>
+ <p class="mute small" style="margin:14px 0 0">Mot de passe oublié ? Demande à l'admin du groupe de le réinitialiser.</p></div></div>`;
+ $('g_e').textContent='';
+ $('gf').addEventListener('submit',async ev=>{ev.preventDefault();const email=$('g_e1').value.trim(),password=$('g_w').value;
+  if(!email||!password){$('g_e').textContent='Adresse mail et mot de passe obligatoires.';return}
+  const btn=ev.target.querySelector('button');btn.disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email,password});btn.disabled=false;
+  if(error)$('g_e').textContent=/fetch|network/i.test(error.message)?'Connexion au serveur impossible. Réessaie.':'Adresse mail ou mot de passe incorrect.'});
+ setTimeout(()=>$('g_e1')?.focus(),0);
+}
+function openPw(){
+ $('sheet').innerHTML=`<form id="pf"><h3>Changer mon mot de passe</h3><label for="p1">Nouveau mot de passe</label><input id="p1" type="password" autocomplete="new-password"><label for="p2">Confirme</label><input id="p2" type="password" autocomplete="new-password"><p class="note" id="pe" style="margin-top:12px"></p><div class="row" style="margin-top:16px"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div></form>`;
+ $('ov').hidden=false;$('pe').textContent='';
+ $('pf').addEventListener('submit',async e=>{e.preventDefault();const a=$('p1').value;if(a.length<8)return $('pe').textContent='Au moins 8 caractères.';if(a!==$('p2').value)return $('pe').textContent='Les deux mots de passe ne correspondent pas.';
+  const {error}=await sb.auth.updateUser({password:a});if(error)return $('pe').textContent='Impossible de changer le mot de passe : '+error.message;close();note('Mot de passe changé.')});
+}
+function render(){if(!session){renderNav();gate();return}document.body.classList.remove('locked');$('logout').hidden=false;renderNav();const I=me();if(I&&!whoInit){who=I.id;whoInit=true}$('hello').textContent=I?'Salut '+(I.name||'')+' !':'Le QG du groupe';const a=document.activeElement?.id;$('view').innerHTML=V[tab]();if(a==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+const close=()=>{$('ov').hidden=true};
+async function save(c,id,data){
+ if(!db)return note('Connexion à la base indisponible.');
+ try{if(id)await db.collection(c).doc(id).set(data);else await db.collection(c).add(data);note('')}
+ catch(e){note(e?.code==='quota_exceeded'?'Base pleine : supprimez d\'anciennes entrées.':'Impossible d\'enregistrer (accès en lecture seule ?).')}
+}
+const strip=o=>{const {id,...r}=o;return r};
+
+function openForm(c,id,fixed){
+ let it=id?S[c].find(x=>x.id===id):null;if(!it&&fixed)it={id,...ASSO()};
+ const f=FIELDS[c].map(([k,l,t,o])=>{const v=it?it[k]:(k==='date'&&c!=='events'?today():k==='type'?'repete':k==='kind'?'depense':k==='status'?'travail':(!it&&(k==='paidBy'||k==='owner')&&me())?me().id:'');let inp;
+  if(t==='sel')inp=`<select id="f_${k}">${Object.entries(o).map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  else if(t==='ref')inp=`<select id="f_${k}"><option value="">—</option>${S[o].map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.name||x.title)}</option>`).join('')}</select>`;
+  else if(t==='area')inp=`<textarea id="f_${k}">${esc(v)}</textarea>`;
+  else if(t==='links')inp=`<textarea id="f_${k}" placeholder="Single 2025 | https://soundcloud.com/…">${esc((Array.isArray(v)?v:[]).map(x=>x.label?x.label+' | '+x.url:x.url).join('\n'))}</textarea>`;
+  else inp=`<input id="f_${k}" type="${t==='num'?'number':t}" ${t==='num'?'step="any" inputmode="decimal"':''} value="${esc(v)}">`;
+  return `<label for="f_${k}">${esc(l)}${o===1?' *':''}</label>${inp}`}).join('');
+ $('sheet').innerHTML=`<form id="frm"><h3>${it?'Modifier':'Ajouter'} ${TITLES[c]}</h3>${f}<p class="note" id="ferr" style="margin-top:12px"></p>
+ <div class="row sp" style="margin-top:16px"><div class="row"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div>${it?`<button class="btn ghost" type="button" id="del">Supprimer</button>`:''}</div></form>`;
+ $('ov').hidden=false;$('ferr').textContent='';
+ $('frm').addEventListener('submit',async ev=>{ev.preventDefault();const d=it?strip(it):{created:Date.now()};
+  for(const [k,l,t,o] of FIELDS[c]){if(t==='links'){d[k]=$('f_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|');const url=p.pop().trim();return {label:p.join('|').trim(),url}}).filter(x=>/^https:\/\//.test(x.url));continue}let v=$('f_'+k).value.trim();if(t==='num')v=v===''?'':+v;if(o===1&&v===''){$('ferr').textContent=l+' est obligatoire.';return}d[k]=v}
+  if(!it&&me())d.addedBy=me().id;close();await save(c,it?.id,d)});
+ const del=$('del');if(del)del.addEventListener('click',async()=>{if(del.dataset.sure){close();try{await db.collection(c).doc(it.id).delete()}catch(e){note('Suppression impossible.')}}else{del.dataset.sure=1;del.textContent='Confirmer la suppression';del.style.borderColor='var(--red)'}});
+}
+
+function openSetlist(id){
+ const it=id?S.setlists.find(x=>x.id===id):null;let arr=[...(it?.songs||[])];
+ const draw=()=>{const d=arr.reduce((a,i)=>a+secs(S.songs.find(x=>x.id===i)?.dur),0);
+  $('slb').innerHTML=arr.map((i,n)=>`<li><span class="mute">${n+1}</span><span>${esc(S.songs.find(x=>x.id===i)?.title||'?')}</span><span class="row" style="gap:4px"><button type="button" class="ib" data-m="up" data-n="${n}" aria-label="Monter">↑</button><button type="button" class="ib" data-m="dn" data-n="${n}" aria-label="Descendre">↓</button><button type="button" class="ib" data-m="x" data-n="${n}" aria-label="Retirer">✕</button></span></li>`).join('')||'<li class="mute small" style="display:block">Aucun morceau.</li>';
+  $('sld').textContent=arr.length+' morceaux · '+mmss(d)};
+ $('sheet').innerHTML=`<form id="frm"><h3>${it?'Modifier':'Nouvelle'} setlist</h3><label for="sln">Nom *</label><input id="sln" value="${esc(it?.name||'')}" placeholder="Ex. Set festival 45 min">
+ <div class="row sp" style="margin-top:14px"><b>Ordre de passage</b><span class="mute small" id="sld"></span></div><ol class="list sl" id="slb"></ol>
+ <label for="sla">Ajouter un morceau</label><select id="sla"><option value="">Choisir…</option>${[...S.songs].sort((a,b)=>String(a.title).localeCompare(String(b.title))).map(s=>`<option value="${esc(s.id)}">${esc(s.title)}${s.dur?' ('+esc(s.dur)+')':''}</option>`).join('')}</select>
+ <div class="row sp" style="margin-top:18px"><div class="row"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div>${it?'<button class="btn ghost" type="button" id="del">Supprimer</button>':''}</div></form>`;
+ $('ov').hidden=false;draw();
+ $('sla').addEventListener('change',e=>{if(e.target.value){arr.push(e.target.value);e.target.value='';draw()}});
+ $('slb').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const n=+b.dataset.n;
+  if(b.dataset.m==='x')arr.splice(n,1);else{const j=b.dataset.m==='up'?n-1:n+1;if(j<0||j>=arr.length)return;[arr[n],arr[j]]=[arr[j],arr[n]]}draw()});
+ $('frm').addEventListener('submit',async e=>{e.preventDefault();const name=$('sln').value.trim();if(!name){$('sln').focus();return}close();await save('setlists',it?.id,{...(it?strip(it):{created:Date.now()}),name,songs:arr})});
+ const del=$('del');if(del)del.addEventListener('click',async()=>{if(del.dataset.sure){close();try{await db.collection('setlists').doc(it.id).delete()}catch(e){note('Suppression impossible.')}}else{del.dataset.sure=1;del.textContent='Confirmer la suppression'}});
+}
+
+document.addEventListener('click',async e=>{
+ if(e.target===$('ov'))return close();
+ if(e.target.closest('a.sc'))return;
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='tab'){tab=b.dataset.k;try{history.replaceState(null,'','#'+tab)}catch(_){location.hash=tab}render();scrollTo(0,0)}
+ else if(a==='close')close();
+ else if(a==='new'&&db)openForm(b.dataset.c);
+ else if(a==='asso'&&db)openForm('settings','asso',true);
+ else if(a==='edit'){if(db)openForm(b.dataset.c,b.dataset.id)}
+ else if(a==='setlist'&&db)openSetlist(b.dataset.id);
+ else if(a==='link'||a==='unlink'){const m=S.members.find(x=>x.id===b.dataset.id);if(!m)return;const d=strip(m);if(a==='link')d.uid=myId;else delete d.uid;await save('members',m.id,d)}
+ else if(a==='logout'){await sb.auth.signOut()}
+ else if(a==='pw')openPw();
+ else if(a==='past'){past=b.dataset.v==='1';render()}
+ else if(a==='who'){who=b.dataset.v;render()}
+ else if(a==='showdone'){showDone=!showDone;render()}
+ else if(a==='done'){const t=S.tasks.find(x=>x.id===b.dataset.id);if(t)await save('tasks',t.id,{...strip(t),done:!t.done})}
+ else if(a==='avail'){const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev)return;const av={...(ev.avail||{})};const nx={undefined:'oui',oui:'non',non:'?','?':undefined}[av[b.dataset.m]];
+  if(nx)av[b.dataset.m]=nx;else delete av[b.dataset.m];await save('events',ev.id,{...strip(ev),avail:av})}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==tab){tab=h;render()}});
+
+render();
+/* ==== CONFIGURATION : à remplir avec les infos de votre projet Supabase (Project Settings > API) ==== */
+const SUPABASE_URL='';
+const SUPABASE_KEY='';
+/* ================================================================================================ */
+const rid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+function applyLocal(c,id,d){const arr=S[c];if(!arr)return;const o={...d,id};const i=arr.findIndex(x=>x.id===id);i<0?arr.push(o):arr[i]=o}
+async function up(c,id,d){const {error}=await sb.from('items').upsert({col:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;applyLocal(c,id,d);render()}
+db={collection:c=>({add:async d=>{const id=rid();await up(c,id,d);return {id}},doc:id=>({set:d=>up(c,id,d),delete:async()=>{const {error}=await sb.from('items').delete().eq('col',c).eq('id',id);if(error)throw error;S[c]=S[c].filter(x=>x.id!==id);render()}})})};
+async function loadAll(){const {data,error}=await sb.from('items').select('col,id,data').limit(10000);if(error){note('Impossible de charger les données ('+error.message+').');return}
+ COLS.forEach(c=>S[c]=[]);(data||[]).forEach(r=>{if(S[r.col])S[r.col].push({...(r.data||{}),id:r.id})});note('');render()}
+function startSync(){loadAll();if(chan)return;chan=sb.channel('items-sync').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
+ if(p.eventType==='DELETE'){const r=p.old||{};if(S[r.col])S[r.col]=S[r.col].filter(x=>x.id!==r.id)}else{const r=p.new;if(r&&S[r.col])applyLocal(r.col,r.id,r.data||{})}render()}).subscribe()}
+function setSession(s){const was=!!session;session=s||null;myId=session?.user?.id||null;authReady=true;
+ if(session&&!was)startSync();if(!session){if(chan){sb.removeChannel(chan);chan=null}COLS.forEach(c=>S[c]=[]);whoInit=false}render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)loadAll()});
+if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);render();
+ sb.auth.getSession().then(({data})=>setSession(data.session));
+ sb.auth.onAuthStateChange((_e,s)=>{if((s?.user?.id||null)!==(session?.user?.id||null))setSession(s)});
+}else{db=null;render()}
+}
+</script>
+</body>
+</html>
