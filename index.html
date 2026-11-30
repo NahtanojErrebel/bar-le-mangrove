@@ -105,7 +105,7 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.ph figure{margin:0;position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.ph button{position:absolute;top:6px;right:6px;background:#000c;color:var(--ink);border-radius:4px;padding:4px 8px;font-size:13px}
 .epk{max-width:920px;margin:0 auto}.epk .cover{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;display:block;margin-bottom:22px}.epk h2{font-size:clamp(30px,5vw,46px)}.epk section{padding:22px 0;border-top:1px solid var(--line)}.epk blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--red)}.epk iframe{width:100%;border:0;border-radius:10px;margin-top:10px}
 .epk-mode nav,.epk-mode #hello{display:none}
-#rain{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:.5;filter:blur(1.2px)}
+#rain{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:.6;filter:blur(1px)}
 @media print{#rain{display:none}body{background:#fff;color:#000;padding:0}nav,.noprint,#logout,iframe{display:none!important}.epk section{border-color:#ccc}a{color:#000}}
 @media(prefers-reduced-motion:no-preference){.hero::after{animation:sway 9s ease-in-out infinite alternate}@keyframes sway{to{transform:translateX(-18%)}}}
 </style>
@@ -125,11 +125,12 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 {const c=document.getElementById('rain'),g=c.getContext('2d');const CH='アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789{}[]<>=+*/;:$#&|01MANGROVE';
 let W=0,H=0,F=16,cols=[],last=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const size=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);F=W<600?14:16;const n=Math.ceil(W/F);cols=Array.from({length:n},(_,i)=>cols[i]??(Math.random()*2-1)*H/F);g.fillStyle='#070908';g.fillRect(0,0,W,H)};
-const step=()=>{g.fillStyle='rgba(7,9,8,.08)';g.fillRect(0,0,W,H);g.font=F+'px "Courier Prime",monospace';
+const step=()=>{g.fillStyle='rgba(7,9,8,.045)';g.fillRect(0,0,W,H);g.font=F+'px "Courier Prime",monospace';
  for(let i=0;i<cols.length;i++){const y=cols[i]*F,ch=CH[Math.random()*CH.length|0];g.fillStyle=Math.random()<.04?'#e7fff0':'#3fbf7a';g.fillText(ch,i*F,y);
   cols[i]=(y>H&&Math.random()>.975)?0:cols[i]+1}};
+for(let k=0;k<40;k++)setTimeout(()=>0);
 const loop=t=>{requestAnimationFrame(loop);if(document.hidden||t-last<55)return;last=t;step()};
-size();addEventListener('resize',size);if(reduce){for(let k=0;k<120;k++)step()}else requestAnimationFrame(loop)}
+size();addEventListener('resize',size);for(let k=0;k<60;k++)step();if(reduce){for(let k=0;k<60;k++)step()}else requestAnimationFrame(loop)}
 </script>
 <div id="player" hidden></div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
