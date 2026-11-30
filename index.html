@@ -6,7 +6,7 @@
 <title>BAR Le Mangrove</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 /* VOICE: backstage, direct, le QG d'un groupe en tournée
    IDEA: la feuille de route collée au mur des loges, sous un projecteur
@@ -101,6 +101,7 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 .cal .d{min-height:96px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer}.cal .d.o{opacity:.35}.cal .d.t{border-color:var(--red)}.cal .d.s{outline:2px solid var(--ink)}
 .cal .n{font-size:13px;color:var(--mute)}.cal .ce{display:block;border-radius:4px;padding:1px 4px;font-size:13px;line-height:1.35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#030504;background:var(--red)}.cal .ce.un{background:transparent;border:1px dashed;color:var(--ink)}.cal .ce.repete{background:#9fe0b7}.cal .ce.autre{background:var(--mute)}
 @media(max-width:600px){.cal .d{min-height:58px;padding:3px}.cal .ce{font-size:0;height:7px;padding:0;border-radius:3px}.cal .ce.un{border-width:2px}}
+.welcome{font-family:"Comic Sans MS","Comic Sans","Comic Neue",cursive;font-weight:700;font-size:clamp(26px,5vw,44px);line-height:1.15;margin:0 0 20px;color:var(--red);text-align:center;letter-spacing:.01em}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.ph figure{margin:0;position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.ph button{position:absolute;top:6px;right:6px;background:#000c;color:var(--ink);border-radius:4px;padding:4px 8px;font-size:13px}
 .epk{max-width:920px;margin:0 auto}.epk .cover{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;display:block;margin-bottom:22px}.epk h2{font-size:clamp(30px,5vw,46px)}.epk section{padding:22px 0;border-top:1px solid var(--line)}.epk blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--red)}.epk iframe{width:100%;border:0;border-radius:10px;margin-top:10px}
 .epk-mode nav,.epk-mode #hello{display:none}
@@ -239,7 +240,7 @@ accueil(){
   <h2 style="margin:8px 0 4px">${esc(n.title)}</h2><div class="mute">${esc(n.place)}</div>${availHtml(n)}
   <div class="row" style="margin-top:14px"><button class="btn ghost" data-a="edit" data-c="events" data-id="${esc(n.id)}">Détails</button><button class="btn ghost" data-a="tab" data-k="agenda">Tout l'agenda (${up.length})</button></div></div>${n.poster?`<a href="${esc(pubUrl(n.poster))}" target="_blank" rel="noopener"><img class="poster" src="${esc(pubUrl(n.poster))}" alt="Visuel du concert"></a>`:''}</div>`;
  }else hero=`<div class="hero"><div class="stamp"><div class="d">—</div><div class="m">rien</div></div><div><h2>Aucune date à venir</h2><p class="mute">Ajoutez la prochaine répète ou le prochain concert.</p>${addBtn('events','Ajouter une date')}</div></div>`;
- return hero+`<div class="grid">
+ return `<p class="welcome">Welcome to worldcore</p>`+hero+`<div class="grid">
  <div class="card"><div class="row sp"><h3>${I?'Mes tâches':'À faire'}</h3><span class="mute small">${open.length} en cours</span></div><ul class="list" style="margin-top:8px">${open.slice(0,5).map(taskRow).join('')||'<li class="mute small" style="padding:10px 0">Rien en attente.</li>'}</ul><div class="row" style="margin-top:10px">${addBtn('tasks','Tâche')}<button class="btn ghost" data-a="tab" data-k="taches">Toutes</button></div></div>
  <div class="card"><h3>Caisse · ${esc(ASSO().name)}</h3><div class="big kpi ${m.s<0?'neg':''}" style="margin-top:10px">${esc(eur(m.s))}</div><div class="mute small">${esc(eur(m.r))} de recettes · ${esc(eur(m.d))} de dépenses</div><div class="row" style="margin-top:14px">${addBtn('money','Opération')}<button class="btn ghost" data-a="tab" data-k="asso">Détail</button></div></div>
  <div class="card"><h3>Répertoire</h3><div class="big kpi" style="margin-top:10px">${S.songs.length} <span class="small mute" style="font-family:'Courier Prime',monospace">morceaux</span></div><div class="mute small">${rode} rodés · ${S.songs.filter(s=>s.status==='travail').length} en travail · ${S.setlists.length} setlists</div><div class="row" style="margin-top:14px">${addBtn('songs','Morceau')}<button class="btn ghost" data-a="tab" data-k="repertoire">Voir</button></div></div>
