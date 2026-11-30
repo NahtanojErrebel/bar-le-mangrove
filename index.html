@@ -152,7 +152,7 @@ const note=t=>{$('note').textContent=t||''};
 const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||'');
 
 const FIELDS={
- events:[['title','Titre','text',1],['type','Type','sel',TYPES],['date','Date (première fois)','date',1],['time','Heure','time'],['repeat','Récurrence','sel',{'':'Ne se répète pas',weekly:'Toutes les semaines',biweekly:'Toutes les 2 semaines',monthly:'Tous les mois'}],['until','Jusqu\'au (optionnel)','date'],['place','Lieu','text'],['setlist','Setlist','ref','setlists'],['fee','Cachet prévu (€, facturé par l\'asso)','num'],['notes','Notes (contact, horaires, matos…)','area']],
+ events:[['title','Titre','text',1],['type','Type','sel',TYPES],['date','Date (première fois)','date',1],['time','Heure','time'],['repeat','Récurrence','repchk'],['until','Jusqu\'au (optionnel)','date'],['place','Lieu','text'],['setlist','Setlist','ref','setlists'],['fee','Cachet prévu (€, facturé par l\'asso)','num'],['notes','Notes (contact, horaires, matos…)','area']],
  songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['notes','Notes, paroles, structure','area']],
  tasks:[['title','Tâche','text',1],['owner','Qui s\'en charge','ref','members'],['due','Échéance','date'],['area','Domaine','sel',Object.fromEntries(AREAS.map(a=>[a,a]))],['notes','Détails','area']],
  money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
@@ -498,14 +498,16 @@ function openForm(c,id,fixed){
   if(t==='sel')inp=`<select id="f_${k}">${Object.entries(o).map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
   else if(t==='ref')inp=`<select id="f_${k}"><option value="">—</option>${S[o].map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.name||x.title)}</option>`).join('')}</select>`;
   else if(t==='area')inp=`<textarea id="f_${k}">${esc(v)}</textarea>`;
+  else if(t==='repchk')inp=`<label class="row" style="color:var(--ink);gap:10px;margin:4px 0 0;font-size:16px;cursor:pointer"><input type="checkbox" id="f_${k}" style="width:22px;min-height:22px" ${v?'checked':''}> Tous les <span id="wdn">lundis</span></label>`;
   else if(t==='links')inp=`<textarea id="f_${k}" placeholder="Single 2025 | https://soundcloud.com/…">${esc((Array.isArray(v)?v:[]).map(x=>x.label?x.label+' | '+x.url:x.url).join('\n'))}</textarea>`;
   else inp=`<input id="f_${k}" type="${t==='num'?'number':t}" ${t==='num'?'step="any" inputmode="decimal"':''} value="${esc(v)}">`;
   return `<label for="f_${k}">${esc(l)}${o===1?' *':''}</label>${inp}`}).join('');
  $('sheet').innerHTML=`<form id="frm"><h3>${it?'Modifier':'Ajouter'} ${TITLES[c]}</h3>${f}<p class="note" id="ferr" style="margin-top:12px"></p>
  <div class="row sp" style="margin-top:16px"><div class="row"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div>${it?`<button class="btn ghost" type="button" id="del">Supprimer</button>`:''}</div></form>`;
  $('ov').hidden=false;$('ferr').textContent='';
+ {const fdt=$('f_date'),wd=$('wdn');if(fdt&&wd){const upd=()=>{const x=pd(fdt.value);wd.textContent=x?x.toLocaleDateString('fr-FR',{weekday:'long'})+'s':'semaines'};upd();fdt.addEventListener('input',upd);fdt.addEventListener('change',upd)}}
  $('frm').addEventListener('submit',async ev=>{ev.preventDefault();const d=it?strip(it):{created:Date.now()};
-  for(const [k,l,t,o] of FIELDS[c]){if(t==='links'){d[k]=$('f_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|');const url=p.pop().trim();return {label:p.join('|').trim(),url}}).filter(x=>/^https:\/\//.test(x.url));continue}let v=$('f_'+k).value.trim();if(t==='num')v=v===''?'':+v;if(o===1&&v===''){$('ferr').textContent=l+' est obligatoire.';return}d[k]=v}
+  for(const [k,l,t,o] of FIELDS[c]){if(t==='repchk'){d[k]=$('f_'+k).checked?(it?.repeat||'weekly'):'';continue}if(t==='links'){d[k]=$('f_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|');const url=p.pop().trim();return {label:p.join('|').trim(),url}}).filter(x=>/^https:\/\//.test(x.url));continue}let v=$('f_'+k).value.trim();if(t==='num')v=v===''?'':+v;if(o===1&&v===''){$('ferr').textContent=l+' est obligatoire.';return}d[k]=v}
   if(c==='unavail'&&(!d.to||d.to<d.from))d.to=d.from;
   if(!it&&me())d.addedBy=me().id;close();await save(c,it?.id,d)});
  const del=$('del');if(del)del.addEventListener('click',async()=>{if(del.dataset.sure){close();try{await db.collection(c).doc(it.id).delete()}catch(e){note('Suppression impossible.')}}else{del.dataset.sure=1;del.textContent='Confirmer la suppression';del.style.borderColor='var(--red)'}});
