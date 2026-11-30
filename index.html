@@ -352,7 +352,7 @@ membres(){
   <div class="mute small" style="margin-top:4px">${esc(m.role||'—')} · ${t} tâche${t>1?'s':''} en cours · ${mine?'C\'est toi':'Pseudo : '+esc(m.pseudo||m.name)}</div>
   ${m.email?`<div class="small" style="margin-top:6px"><a class="sc" href="mailto:${esc(m.email)}">${esc(m.email)}</a></div>`:''}${m.phone?`<div class="small"><a class="sc" href="tel:${esc(String(m.phone).replace(/[^+0-9]/g,''))}">${esc(m.phone)}</a></div>`:''}
   ${false?(mine?`<button class="chip" style="margin-top:12px" data-a="unlink" data-id="${esc(m.id)}">Ce n'est pas moi</button>`:(!I&&!m.uid?`<button class="btn" style="margin-top:12px" data-a="link" data-id="${esc(m.id)}">C'est moi</button>`:'')):''}</div>`}).join('')||empty('Commencez par ajouter les 2 à 4 membres du groupe : ils serviront pour les dispos, les tâches et la caisse.')}</div>
- <p class="mute small" style="margin-top:24px">Connecté en tant que ${esc(I?.name||'—')}. Chacun se connecte avec son pseudo (modifiable sur sa fiche) et le code du groupe.</p>`;
+ <p class="mute small" style="margin-top:24px">Connecté en tant que ${esc(I?.name||'—')}. Chacun se connecte avec son pseudo (modifiable sur sa fiche). Touchez « + Ajouter une photo » sous votre nom pour mettre votre photo de profil.</p>`;
 }};
 
 function openFiche(evId){
