@@ -152,7 +152,7 @@ const note=t=>{$('note').textContent=t||''};
 const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||'');
 
 const FIELDS={
- events:[['title','Titre','text',1],['type','Type','sel',TYPES],['date','Date','date',1],['time','Heure','time'],['place','Lieu','text'],['setlist','Setlist','ref','setlists'],['fee','Cachet prévu (€, facturé par l\'asso)','num'],['notes','Notes (contact, horaires, matos…)','area']],
+ events:[['title','Titre','text',1],['type','Type','sel',TYPES],['date','Date (première fois)','date',1],['time','Heure','time'],['repeat','Récurrence','sel',{'':'Ne se répète pas',weekly:'Toutes les semaines',biweekly:'Toutes les 2 semaines',monthly:'Tous les mois'}],['until','Jusqu\'au (optionnel)','date'],['place','Lieu','text'],['setlist','Setlist','ref','setlists'],['fee','Cachet prévu (€, facturé par l\'asso)','num'],['notes','Notes (contact, horaires, matos…)','area']],
  songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['notes','Notes, paroles, structure','area']],
  tasks:[['title','Tâche','text',1],['owner','Qui s\'en charge','ref','members'],['due','Échéance','date'],['area','Domaine','sel',Object.fromEntries(AREAS.map(a=>[a,a]))],['notes','Détails','area']],
  money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
@@ -169,16 +169,16 @@ const unOnDay=d=>S.unavail.filter(u=>u.from<=d&&(u.to||u.from)>=d);
 function availHtml(e){
  if(!S.members.length)return '';
  return `<div class="avail">${S.members.map(m=>{const v=(e.avail||{})[m.id];const un=!v&&unOn(m.id,e.date);const c=v==='oui'?'oui':(v==='non'||un)?'non':v==='?'?'q':'';
-  return `<button class="av ${c} ${me()?.id===m.id?'me':''}" data-a="avail" data-id="${esc(e.id)}" data-m="${esc(m.id)}" title="${un?'Indisponible'+(un.note?' : '+esc(un.note):''):'Changer la dispo'}"><i style="background:${mcol(m.id)}"></i>${esc(m.name)}${v==='?'?' ?':''}${un?' · indispo':''}</button>`}).join('')}</div>`;
+  return `<button class="av ${c} ${me()?.id===m.id?'me':''}" data-a="avail" data-id="${esc(e.id)}" data-o="${esc(e.occ||'')}" data-m="${esc(m.id)}" title="${un?'Indisponible'+(un.note?' : '+esc(un.note):''):'Changer la dispo'}"><i style="background:${mcol(m.id)}"></i>${esc(m.name)}${v==='?'?' ?':''}${un?' · indispo':''}</button>`}).join('')}</div>`;
 }
 function calHtml(){
  const [y,mo]=calMonth.split('-').map(Number);const first=new Date(y,mo-1,1);const off=(first.getDay()+6)%7;const start=new Date(y,mo-1,1-off);const t=today();
  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- const last=new Date(y,mo,0);const cells=Math.ceil((off+last.getDate())/7)*7;let g='';
+ const last=new Date(y,mo,0);const cells=Math.ceil((off+last.getDate())/7)*7;let g='';const ME=expand(isoD(start),addDays(isoD(start),cells));
  for(let i=0;i<cells;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=iso(d);
-  const evs=S.events.filter(e=>e.date===ds).sort(byDate);const uns=unOnDay(ds);
+  const evs=ME.filter(e=>e.date===ds).sort(byDate);const uns=unOnDay(ds);
   g+=`<div class="d ${d.getMonth()!==mo-1?'o':''} ${ds===t?'t':''} ${ds===calSel?'s':''}" data-a="calday" data-v="${ds}"><span class="n">${d.getDate()}</span>${evs.map(e=>`<span class="ce ${esc(e.type)}">${esc((e.time?e.time+' ':'')+(e.title||''))}</span>`).join('')}${uns.map(u=>`<span class="ce un" style="border-color:${mcol(u.member)}">${esc(mname(u.member))} indispo</span>`).join('')}</div>`}
- let det='';if(calSel){const evs=S.events.filter(e=>e.date===calSel).sort(byDate);const uns=unOnDay(calSel);
+ let det='';if(calSel){const evs=expand(calSel,calSel).filter(e=>e.date===calSel).sort(byDate);const uns=unOnDay(calSel);
   det=`<div class="card" style="margin-top:14px"><div class="row sp"><h3 style="text-transform:capitalize">${esc(fd(calSel,{weekday:'long',day:'numeric',month:'long'}))}</h3><div class="row"><button class="btn ghost" data-a="new" data-c="events">+ Date</button><button class="btn" data-a="new" data-c="unavail">+ Indispo</button></div></div>
   ${evs.length?`<ul class="list">${evs.map(evRow).join('')}</ul>`:'<p class="mute small">Rien de prévu ce jour-là.</p>'}
   ${uns.length?`<p class="small" style="margin:10px 0 0">${uns.map(u=>`<button class="chip" data-a="edit" data-c="unavail" data-id="${esc(u.id)}" style="border-color:${mcol(u.member)}">${esc(mname(u.member))} indispo${u.note?' · '+esc(u.note):''} (${esc(fd(u.from,{day:'numeric',month:'short'}))}${u.to&&u.to!==u.from?' → '+esc(fd(u.to,{day:'numeric',month:'short'})):''})</button>`).join(' ')}</p>`:''}</div>`}
@@ -186,18 +186,26 @@ function calHtml(){
  return `<div class="row sp" style="margin-top:16px"><div class="row"><button class="btn ghost" data-a="calnav" data-v="-1" aria-label="Mois précédent">‹</button><h3 style="text-transform:capitalize;min-width:9em;text-align:center">${esc(first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))}</h3><button class="btn ghost" data-a="calnav" data-v="1" aria-label="Mois suivant">›</button></div><button class="chip" data-a="calnav" data-v="0">Aujourd'hui</button></div>
  <div class="cal">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(w=>`<div class="wd">${w}</div>`).join('')}${g}</div>${det}
  <h3 style="margin-top:28px">Prochains concerts et répètes</h3>
- ${(()=>{const nx=S.events.filter(e=>e.date>=t).sort(byDate);return nx.length?`<ul class="list">${nx.map(evRow).join('')}</ul>`:'<p class="mute small">Aucune date prévue. Ajoute-en une avec « + Nouvelle date ».</p>'})()}
+ ${(()=>{const nx=expand(t,addDays(t,60)).filter(e=>e.date>=t).sort(byDate).slice(0,12);return nx.length?`<ul class="list">${nx.map(evRow).join('')}</ul>`:'<p class="mute small">Aucune date prévue. Ajoute-en une avec « + Nouvelle date ».</p>'})()}
  <h3 style="margin-top:28px">Indisponibilités à venir</h3>
  ${up.length?`<ul class="list">${up.map(u=>`<li class="task" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="width:10px;height:10px;border-radius:50%;background:${mcol(u.member)}"></i><div><b>${esc(mname(u.member)||'?')}</b> <span class="small mute">${esc(fd(u.from,{weekday:'short',day:'numeric',month:'short'}))}${u.to&&u.to!==u.from?' → '+esc(fd(u.to,{weekday:'short',day:'numeric',month:'short'})):''}${u.note?' · '+esc(u.note):''}</span></div><button class="btn ghost" data-a="edit" data-c="unavail" data-id="${esc(u.id)}">…</button></li>`).join('')}</ul>`:'<p class="mute small">Aucune indisponibilité signalée.</p>'}`;
 }
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return isoD(d)};
+const REPL={weekly:'chaque semaine',biweekly:'toutes les 2 semaines',monthly:'chaque mois'};
+function expand(from,to){const out=[];for(const e of S.events){if(!e.repeat||!e.date){out.push(e);continue}
+ const b=pd(e.date);if(!b)continue;const end=e.until&&e.until<to?e.until:to;const skip=Array.isArray(e.skip)?e.skip:[];
+ for(let i=0;i<600;i++){const d=e.repeat==='monthly'?new Date(b.getFullYear(),b.getMonth()+i,b.getDate()):new Date(b.getFullYear(),b.getMonth(),b.getDate()+i*(e.repeat==='biweekly'?14:7));const ds=isoD(d);
+  if(ds>end)break;if(ds>=from&&!skip.includes(ds))out.push({...e,date:ds,occ:ds,avail:(e.availBy||{})[ds]||{}})}}
+ return out}
 function evRow(e){
  const sl=S.setlists.find(s=>s.id===e.setlist);
  return `<li class="ev"><div class="dt">${esc(fd(e.date,{day:'numeric'}))}<small>${esc(fd(e.date,{weekday:'short'}))}</small></div>
- <div><div class="row"><span class="tag ${esc(e.type)}">${esc(TYPES[e.type]||'Autre')}</span>${e.time?`<span class="mute small">${esc(e.time)}</span>`:''}</div>
+ <div><div class="row"><span class="tag ${esc(e.type)}">${esc(TYPES[e.type]||'Autre')}</span>${e.time?`<span class="mute small">${esc(e.time)}</span>`:''}${e.repeat?`<span class="mute small">↻ ${esc(REPL[e.repeat]||'')}</span>`:''}</div>
  <h3 style="margin-top:6px">${esc(e.title)}</h3><div class="mute small">${esc(e.place)}${sl?' · Setlist : '+esc(sl.name):''}${e.fee?' · '+esc(eur(+e.fee)):''}</div>
  ${e.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(e.notes)}</div>`:''}${e.poster?`<a href="${esc(pubUrl(e.poster))}" target="_blank" rel="noopener"><img class="poster" src="${esc(pubUrl(e.poster))}" alt="Visuel : ${esc(e.title)}" loading="lazy"></a>`:''}${e.type==='concert'?ficheLine(e):''}${availHtml(e)}
  <div class="row small" style="margin-top:8px"><label class="chip" style="margin:0;cursor:pointer;color:var(--ink)">${e.poster?'Changer le visuel':'+ Ajouter un visuel'}<input type="file" accept="image/*" class="poster-in" data-id="${esc(e.id)}" hidden></label>${e.poster?`<button class="chip" data-a="delposter" data-id="${esc(e.id)}">Retirer le visuel</button>`:''}</div></div>
- <button class="btn ghost ed" data-a="edit" data-c="events" data-id="${esc(e.id)}">Modifier</button></li>`;
+ <div class="row ed" style="flex-direction:column;align-items:stretch"><button class="btn ghost" data-a="edit" data-c="events" data-id="${esc(e.id)}">${e.occ?'Modifier la série':'Modifier'}</button>${e.occ?`<button class="chip" data-a="skipocc" data-id="${esc(e.id)}" data-o="${esc(e.occ)}">Annuler cette date</button>`:''}</div></li>`;
 }
 const DOCCAT={statuts:'Statuts',ag:'PV d\'assemblée générale',prefecture:'Récépissé / préfecture',bureau:'Composition du bureau',assurance:'Assurance',banque:'Banque / RIB',compta:'Comptes / bilans',contrats:'Contrats & factures',licence:'Licences / SACEM',autre:'Autre'};
 const ficheFor=evId=>S.fiches.filter(f=>f.event===evId).sort((a,b)=>(b.created||0)-(a.created||0))[0];
@@ -220,7 +228,7 @@ const empty=t=>`<div class="empty">${t}</div>`;
 
 const V={
 accueil(){
- const up=S.events.filter(e=>e.date>=today()).sort(byDate);const n=up[0];
+ const up=expand(today(),addDays(today(),120)).filter(e=>e.date>=today()).sort(byDate);const n=up[0];
  const I=me();const open=S.tasks.filter(t=>!t.done&&(!I||t.owner===I.id)).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
  const m=money();const rode=S.songs.filter(s=>s.status==='rode').length;
  let hero;
@@ -241,7 +249,7 @@ agenda(){
  const head=`<div class="row sp"><h2>Agenda</h2><div class="row">${addBtn('unavail','Mon indispo')}${addBtn('events','Nouvelle date')}</div></div>
  <div class="row" style="margin-top:14px"><button class="chip ${agView==='cal'?'on':''}" data-a="agview" data-v="cal">Calendrier</button><button class="chip ${agView==='list'?'on':''}" data-a="agview" data-v="list">Liste</button></div>`;
  if(agView==='cal')return head+calHtml();
- const t=today();const list=S.events.filter(e=>past?e.date<t:e.date>=t||!e.date).sort(byDate);if(past)list.reverse();
+ const t=today();const list=expand(addDays(t,-120),addDays(t,90)).filter(e=>past?e.date<t:e.date>=t||!e.date).sort(byDate);if(past)list.reverse();
  let cur='',h='';list.forEach(e=>{const mo=fd(e.date,{month:'long',year:'numeric'})||'Sans date';if(mo!==cur){if(cur)h+='</ul>';h+=`<div class="month">${esc(mo)}</div><ul class="list">`;cur=mo}h+=evRow(e)});if(cur)h+='</ul>';
  return `${head}
  <div class="row" style="margin-top:10px"><button class="chip ${past?'':'on'}" data-a="past" data-v="0">À venir</button><button class="chip ${past?'on':''}" data-a="past" data-v="1">Passées</button><span class="mute small">Touchez un prénom pour indiquer sa dispo : oui → non → peut-être.</span></div>
@@ -557,8 +565,9 @@ document.addEventListener('click',async e=>{
  else if(a==='who'){who=b.dataset.v;render()}
  else if(a==='showdone'){showDone=!showDone;render()}
  else if(a==='done'){const t=S.tasks.find(x=>x.id===b.dataset.id);if(t)await save('tasks',t.id,{...strip(t),done:!t.done})}
- else if(a==='avail'){const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev)return;const av={...(ev.avail||{})};const nx={undefined:'oui',oui:'non',non:'?','?':undefined}[av[b.dataset.m]];
-  if(nx)av[b.dataset.m]=nx;else delete av[b.dataset.m];await save('events',ev.id,{...strip(ev),avail:av})}
+ else if(a==='avail'){const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev)return;const o=b.dataset.o;const av={...(o?((ev.availBy||{})[o]||{}):(ev.avail||{}))};const nx={undefined:'oui',oui:'non',non:'?','?':undefined}[av[b.dataset.m]];
+  if(nx)av[b.dataset.m]=nx;else delete av[b.dataset.m];await save('events',ev.id,o?{...strip(ev),availBy:{...(ev.availBy||{}),[o]:av}}:{...strip(ev),avail:av})}
+ else if(a==='skipocc'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer l\'annulation';return}const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev)return;await save('events',ev.id,{...strip(ev),skip:[...(Array.isArray(ev.skip)?ev.skip:[]),b.dataset.o]})}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}if(e.target.closest&&e.target.closest('#pf2')){pressDirty=true;const s=$('pstat');if(s)s.textContent='Modifications non enregistrées'}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='pf2')return;e.preventDefault();const vals={};PRESS_F.forEach(([k])=>vals[k]=$('p_'+k).value.trim());
