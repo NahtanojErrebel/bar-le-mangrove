@@ -94,6 +94,8 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 .recs li{grid-template-columns:44px minmax(0,1fr) auto}.star{font-size:20px;color:var(--mute);min-width:44px;min-height:44px}.star.on{color:var(--red)}
 #player{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#0b0f0c;border-top:1px solid var(--line);padding:10px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}#player[hidden]{display:none}#player audio{flex:1;min-width:220px;height:40px}
 @media(max-width:700px){#player{bottom:50px}}
+.poster{display:block;width:100%;max-width:240px;border-radius:10px;margin-top:12px;border:1px solid var(--line)}.hero.hp{grid-template-columns:auto minmax(0,1fr) minmax(0,220px)}.hero .poster{margin:0;max-width:220px;position:relative;z-index:1}
+@media(max-width:700px){.hero.hp{grid-template-columns:1fr}}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.ph figure{margin:0;position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.ph button{position:absolute;top:6px;right:6px;background:#000c;color:var(--ink);border-radius:4px;padding:4px 8px;font-size:13px}
 .epk{max-width:920px;margin:0 auto}.epk .cover{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;display:block;margin-bottom:22px}.epk h2{font-size:clamp(30px,5vw,46px)}.epk section{padding:22px 0;border-top:1px solid var(--line)}.epk blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--red)}.epk iframe{width:100%;border:0;border-radius:10px;margin-top:10px}
 .epk-mode nav,.epk-mode #hello{display:none}
@@ -167,7 +169,8 @@ function evRow(e){
  return `<li class="ev"><div class="dt">${esc(fd(e.date,{day:'numeric'}))}<small>${esc(fd(e.date,{weekday:'short'}))}</small></div>
  <div><div class="row"><span class="tag ${esc(e.type)}">${esc(TYPES[e.type]||'Autre')}</span>${e.time?`<span class="mute small">${esc(e.time)}</span>`:''}</div>
  <h3 style="margin-top:6px">${esc(e.title)}</h3><div class="mute small">${esc(e.place)}${sl?' · Setlist : '+esc(sl.name):''}${e.fee?' · '+esc(eur(+e.fee)):''}</div>
- ${e.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(e.notes)}</div>`:''}${e.type==='concert'?ficheLine(e):''}${availHtml(e)}</div>
+ ${e.notes?`<div class="small" style="margin-top:6px;white-space:pre-wrap">${esc(e.notes)}</div>`:''}${e.poster?`<a href="${esc(pubUrl(e.poster))}" target="_blank" rel="noopener"><img class="poster" src="${esc(pubUrl(e.poster))}" alt="Visuel : ${esc(e.title)}" loading="lazy"></a>`:''}${e.type==='concert'?ficheLine(e):''}${availHtml(e)}
+ <div class="row small" style="margin-top:8px"><label class="chip" style="margin:0;cursor:pointer;color:var(--ink)">${e.poster?'Changer le visuel':'+ Ajouter un visuel'}<input type="file" accept="image/*" class="poster-in" data-id="${esc(e.id)}" hidden></label>${e.poster?`<button class="chip" data-a="delposter" data-id="${esc(e.id)}">Retirer le visuel</button>`:''}</div></div>
  <button class="btn ghost ed" data-a="edit" data-c="events" data-id="${esc(e.id)}">Modifier</button></li>`;
 }
 const DOCCAT={statuts:'Statuts',ag:'PV d\'assemblée générale',prefecture:'Récépissé / préfecture',bureau:'Composition du bureau',assurance:'Assurance',banque:'Banque / RIB',compta:'Comptes / bilans',contrats:'Contrats & factures',licence:'Licences / SACEM',autre:'Autre'};
@@ -196,10 +199,10 @@ accueil(){
  const m=money();const rode=S.songs.filter(s=>s.status==='rode').length;
  let hero;
  if(n){const days=Math.round((pd(n.date)-pd(today()))/864e5);
-  hero=`<div class="hero"><div class="stamp"><div class="m">${esc(fd(n.date,{weekday:'long'}))}</div><div class="d">${esc(fd(n.date,{day:'numeric'}))}</div><div class="m">${esc(fd(n.date,{month:'long'}))}</div></div>
+  hero=`<div class="hero ${n.poster?'hp':''}"><div class="stamp"><div class="m">${esc(fd(n.date,{weekday:'long'}))}</div><div class="d">${esc(fd(n.date,{day:'numeric'}))}</div><div class="m">${esc(fd(n.date,{month:'long'}))}</div></div>
   <div><div class="row"><span class="tag ${esc(n.type)}">${esc(TYPES[n.type]||'Autre')}</span><span class="mute small">${days===0?'Aujourd\'hui':days===1?'Demain':'Dans '+days+' jours'}${n.time?' · '+esc(n.time):''}</span></div>
   <h2 style="margin:8px 0 4px">${esc(n.title)}</h2><div class="mute">${esc(n.place)}</div>${availHtml(n)}
-  <div class="row" style="margin-top:14px"><button class="btn ghost" data-a="edit" data-c="events" data-id="${esc(n.id)}">Détails</button><button class="btn ghost" data-a="tab" data-k="agenda">Tout l'agenda (${up.length})</button></div></div></div>`;
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-a="edit" data-c="events" data-id="${esc(n.id)}">Détails</button><button class="btn ghost" data-a="tab" data-k="agenda">Tout l'agenda (${up.length})</button></div></div>${n.poster?`<a href="${esc(pubUrl(n.poster))}" target="_blank" rel="noopener"><img class="poster" src="${esc(pubUrl(n.poster))}" alt="Visuel du concert"></a>`:''}</div>`;
  }else hero=`<div class="hero"><div class="stamp"><div class="d">—</div><div class="m">rien</div></div><div><h2>Aucune date à venir</h2><p class="mute">Ajoutez la prochaine répète ou le prochain concert.</p>${addBtn('events','Ajouter une date')}</div></div>`;
  return hero+`<div class="grid">
  <div class="card"><div class="row sp"><h3>${I?'Mes tâches':'À faire'}</h3><span class="mute small">${open.length} en cours</span></div><ul class="list" style="margin-top:8px">${open.slice(0,5).map(taskRow).join('')||'<li class="mute small" style="padding:10px 0">Rien en attente.</li>'}</ul><div class="row" style="margin-top:10px">${addBtn('tasks','Tâche')}<button class="btn ghost" data-a="tab" data-k="taches">Toutes</button></div></div>
@@ -501,6 +504,7 @@ document.addEventListener('click',async e=>{
  else if(a==='pw')openPw();
  else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment. Demande à l\'admin du groupe un mot de passe provisoire.':'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
+ else if(a==='delposter'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev?.poster)return;const old=ev.poster;const d=strip(ev);delete d.poster;await save('events',ev.id,d);sb.storage.from('presse').remove([old])}
  else if(a==='uprec')openRec(b.dataset.id||'');
  else if(a==='playrec')playRec(b.dataset.id);
  else if(a==='dlrec')dlFile(S.recs.find(x=>x.id===b.dataset.id));
@@ -525,6 +529,10 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}if(e.target.closest&&e.target.closest('#pf2')){pressDirty=true;const s=$('pstat');if(s)s.textContent='Modifications non enregistrées'}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='pf2')return;e.preventDefault();const vals={};PRESS_F.forEach(([k])=>vals[k]=$('p_'+k).value.trim());
  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;try{await savePress(vals);pressDirty=false;note('Dossier de presse enregistré.');render()}catch(err){note('Enregistrement impossible.')}btn.disabled=false});
+document.addEventListener('change',async e=>{if(!e.target.classList?.contains('poster-in'))return;const ev=S.events.find(x=>x.id===e.target.dataset.id);const f=e.target.files[0];if(!ev||!f)return;
+ if(f.size>15*1048576)return note('Image trop lourde (15 Mo max).');note('Envoi du visuel…');const path='affiches/'+Date.now()+'-'+f.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-60);
+ const {error}=await sb.storage.from('presse').upload(path,f,{contentType:f.type||'image/jpeg',upsert:false});if(error)return note('Envoi impossible : '+error.message);
+ const old=ev.poster;try{await save('events',ev.id,{...strip(ev),poster:path});if(old)sb.storage.from('presse').remove([old]);note('Visuel ajouté.')}catch(_){note('Enregistrement impossible.')}});
 document.addEventListener('change',async e=>{if(e.target.id!=='p_photos')return;const files=[...e.target.files];if(!files.length)return;note('Envoi des photos…');const added=[];
  for(const f of files){if(f.size>25*1048576){note(f.name+' : trop lourd (25 Mo max).');continue}const path='photos/'+Date.now()+'-'+f.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-60);
   const {error}=await sb.storage.from('presse').upload(path,f,{contentType:f.type||'image/jpeg',upsert:false});if(error){note('Envoi impossible : '+error.message);continue}added.push({path,name:f.name})}
