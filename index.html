@@ -185,6 +185,8 @@ function calHtml(){
  const up=[...S.unavail].filter(u=>(u.to||u.from)>=t).sort((a,b)=>String(a.from).localeCompare(String(b.from)));
  return `<div class="row sp" style="margin-top:16px"><div class="row"><button class="btn ghost" data-a="calnav" data-v="-1" aria-label="Mois précédent">‹</button><h3 style="text-transform:capitalize;min-width:9em;text-align:center">${esc(first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))}</h3><button class="btn ghost" data-a="calnav" data-v="1" aria-label="Mois suivant">›</button></div><button class="chip" data-a="calnav" data-v="0">Aujourd'hui</button></div>
  <div class="cal">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(w=>`<div class="wd">${w}</div>`).join('')}${g}</div>${det}
+ <h3 style="margin-top:28px">Prochains concerts et répètes</h3>
+ ${(()=>{const nx=S.events.filter(e=>e.date>=t).sort(byDate);return nx.length?`<ul class="list">${nx.map(evRow).join('')}</ul>`:'<p class="mute small">Aucune date prévue. Ajoute-en une avec « + Nouvelle date ».</p>'})()}
  <h3 style="margin-top:28px">Indisponibilités à venir</h3>
  ${up.length?`<ul class="list">${up.map(u=>`<li class="task" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="width:10px;height:10px;border-radius:50%;background:${mcol(u.member)}"></i><div><b>${esc(mname(u.member)||'?')}</b> <span class="small mute">${esc(fd(u.from,{weekday:'short',day:'numeric',month:'short'}))}${u.to&&u.to!==u.from?' → '+esc(fd(u.to,{weekday:'short',day:'numeric',month:'short'})):''}${u.note?' · '+esc(u.note):''}</span></div><button class="btn ghost" data-a="edit" data-c="unavail" data-id="${esc(u.id)}">…</button></li>`).join('')}</ul>`:'<p class="mute small">Aucune indisponibilité signalée.</p>'}`;
 }
