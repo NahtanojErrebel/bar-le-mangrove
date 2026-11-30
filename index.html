@@ -119,7 +119,7 @@ const COLS=['members','events','songs','setlists','tasks','money','settings','fi
 const EPK=new URLSearchParams(location.search).has('epk');let pressDirty=false;
 let mustSetPw=/type=(invite|recovery|signup)/.test(location.hash),lockOv=false;
 const S={};COLS.forEach(c=>S[c]=[]);
-let sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
+let loaded=false,sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
 const TABS=[['accueil','Accueil'],['agenda','Agenda'],['repetes','Répètes'],['repertoire','Morceaux'],['taches','Tâches'],['asso','Asso'],['fiches','Fiches'],['presse','Presse'],['membres','Membres']];
 if(tab==='finances')tab='asso';if(!TABS.some(t=>t[0]===tab))tab='accueil';
 const PAL=['#3fbf7a','#9fe0b7','#1f8a55','#c9f2d8','#5fa77d','#2e5e43'];
@@ -423,20 +423,17 @@ async function loadEpk(){document.body.classList.add('epk-mode');document.queryS
 function gate(){
  document.body.classList.add('locked');$('logout').hidden=true;
  if(!sb){$('view').innerHTML='<div class="gate"><div class="card"><h2>Configuration manquante</h2><p class="mute small">Renseignez SUPABASE_URL et SUPABASE_KEY en haut du script de index.html.</p></div></div>';return}
- if(!authReady){$('view').innerHTML='<div class="gate"><p class="mute">Chargement…</p></div>';return}
+ if(!authReady||!loaded){$('view').innerHTML='<div class="gate"><p class="mute">Chargement…</p></div>';return}
  if($('gf'))return;
- $('view').innerHTML=`<div class="gate"><div class="card"><h2>Connexion</h2><p class="mute small" style="margin:6px 0 0">Entre ton pseudo et le code du groupe.</p>
+ $('view').innerHTML=`<div class="gate"><div class="card"><h2>Connexion</h2><p class="mute small" style="margin:6px 0 0">Entre ton pseudo (ton prénom).</p>
  <form id="gf"><label for="g_e1">Pseudo</label><input id="g_e1" type="text" autocomplete="username" autocapitalize="none" value="${esc(pendingPseudo)}">
- <label for="g_w">Code</label><input id="g_w" type="password" inputmode="numeric" autocomplete="current-password">
- <p class="note" id="g_e" style="margin-top:12px"></p><button class="btn" type="submit" style="width:100%;margin-top:8px">Entrer</button></form>
- <p class="mute small" style="margin:14px 0 0">Code oublié ? Demande-le au groupe.</p></div></div>`;
+ <p class="note" id="g_e" style="margin-top:12px"></p><button class="btn" type="submit" style="width:100%;margin-top:8px">Entrer</button></form></div></div>`;
  $('g_e').textContent=gateMsg;
- $('gf').addEventListener('submit',async ev=>{ev.preventDefault();const ps=$('g_e1').value.trim(),code=$('g_w').value.trim();
-  if(!ps||!code){$('g_e').textContent='Pseudo et code obligatoires.';return}
-  pendingPseudo=ps;lsSet('blm-pseudo',ps);localMe='';lsSet('blm-me','');gateMsg='';
-  const btn=ev.target.querySelector('button');btn.disabled=true;
-  const {error}=await sb.auth.signInWithPassword({email:GROUP_EMAIL,password:codePw(code)});btn.disabled=false;
-  if(error)$('g_e').textContent=/fetch|network/i.test(error.message)?'Connexion au serveur impossible. Réessaie.':'Code incorrect.'});
+ $('gf').addEventListener('submit',ev=>{ev.preventDefault();const ps=$('g_e1').value.trim();
+  if(!ps){$('g_e').textContent='Entre ton pseudo.';return}
+  const p=norm(ps);const m=S.members.find(x=>norm(x.pseudo)===p||norm(x.name)===p);
+  if(!m){$('g_e').textContent='Pseudo inconnu. Tape ton prénom tel qu\'il apparaît dans le groupe.';return}
+  pendingPseudo=ps;lsSet('blm-pseudo',ps);localMe=m.id;lsSet('blm-me',m.id);gateMsg='';render()});
  setTimeout(()=>$('g_e1')?.focus(),0);
 }
 function openPw(first){lockOv=!!first;
@@ -445,7 +442,7 @@ function openPw(first){lockOv=!!first;
  $('pf').addEventListener('submit',async e=>{e.preventDefault();const a=$('p1').value;if(a.length<8)return $('pe').textContent='Au moins 8 caractères.';if(a!==$('p2').value)return $('pe').textContent='Les deux mots de passe ne correspondent pas.';
   const {error}=await sb.auth.updateUser({password:a,data:{pw_set:true}});if(error)return $('pe').textContent='Impossible de changer le mot de passe : '+error.message;lockOv=false;mustSetPw=false;close();note(first?'Mot de passe créé. Bienvenue dans le QG !':'Mot de passe changé.')});
 }
-function render(){if(EPK)return;if(tab==='presse'&&pressDirty&&$('pf2')){renderNav();return}if(!session){renderNav();gate();return}document.body.classList.remove('locked');$('logout').hidden=false;renderNav();const I=me();if(I&&!whoInit){who=I.id;whoInit=true}$('hello').textContent=I?'Salut '+(I.name||'')+' !':'Le QG du groupe';const a=document.activeElement?.id;$('view').innerHTML=V[tab]();if(a==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+function render(){if(EPK)return;if(tab==='presse'&&pressDirty&&$('pf2')){renderNav();return}if(!session||!me()){renderNav();gate();return}document.body.classList.remove('locked');$('logout').hidden=false;renderNav();const I=me();if(I&&!whoInit){who=I.id;whoInit=true}$('hello').textContent=I?'Salut '+(I.name||'')+' !':'Le QG du groupe';const a=document.activeElement?.id;$('view').innerHTML=V[tab]();if(a==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
 const close=()=>{if(lockOv)return;$('ov').hidden=true};
 async function save(c,id,data){
  if(!db)return note('Connexion à la base indisponible.');
@@ -500,7 +497,7 @@ document.addEventListener('click',async e=>{
  else if(a==='edit'){if(db)openForm(b.dataset.c,b.dataset.id)}
  else if(a==='setlist'&&db)openSetlist(b.dataset.id);
  else if(a==='link'||a==='unlink'){const m=S.members.find(x=>x.id===b.dataset.id);if(!m)return;const d=strip(m);if(a==='link')d.uid=myId;else delete d.uid;await save('members',m.id,d)}
- else if(a==='logout'){localMe='';lsSet('blm-me','');await sb.auth.signOut()}
+ else if(a==='logout'){localMe='';lsSet('blm-me','');render()}
  else if(a==='pw')openPw();
  else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment. Demande à l\'admin du groupe un mot de passe provisoire.':'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
@@ -544,9 +541,9 @@ const rid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math
 function applyLocal(c,id,d){const arr=S[c];if(!arr)return;const o={...d,id};const i=arr.findIndex(x=>x.id===id);i<0?arr.push(o):arr[i]=o}
 async function up(c,id,d){const {error}=await sb.from('items').upsert({col:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;applyLocal(c,id,d);render()}
 db={collection:c=>({add:async d=>{const id=rid();await up(c,id,d);return {id}},doc:id=>({set:d=>up(c,id,d),delete:async()=>{const {error}=await sb.from('items').delete().eq('col',c).eq('id',id);if(error)throw error;S[c]=S[c].filter(x=>x.id!==id);render()}})})};
-async function loadAll(){const {data,error}=await sb.from('items').select('col,id,data').limit(10000);if(error){note('Impossible de charger les données ('+error.message+').');return}
+async function loadAll(){const {data,error}=await sb.from('items').select('col,id,data').limit(10000);if(error){note('Impossible de charger les données ('+error.message+').');loaded=true;render();return}loaded=true;
  COLS.forEach(c=>S[c]=[]);(data||[]).forEach(r=>{if(S[r.col])S[r.col].push({...(r.data||{}),id:r.id})});note('');render();checkPseudo()}
-async function checkPseudo(){if(!session||me())return;const p=norm(pendingPseudo);const m=p&&S.members.find(x=>norm(x.pseudo)===p||norm(x.name)===p);
+async function checkPseudo(){return;const p=norm(pendingPseudo);const m=p&&S.members.find(x=>norm(x.pseudo)===p||norm(x.name)===p);
  if(m){localMe=m.id;lsSet('blm-me',m.id);render();return}
  gateMsg=p?'Pseudo inconnu. Vérifie l\'orthographe ou demande au groupe ton pseudo.':'Entre ton pseudo.';await sb.auth.signOut()}
 function startSync(){loadAll();if(chan)return;chan=sb.channel('items-sync').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
@@ -557,8 +554,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)l
 if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  if(EPK){loadEpk()}else{render();
- sb.auth.getSession().then(({data})=>setSession(data.session));
- sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY')mustSetPw=true;if((s?.user?.id||null)!==(session?.user?.id||null))setSession(s);else if(ev==='PASSWORD_RECOVERY'&&s)openPw(true)});}
+ setSession({user:{id:'groupe'}});}
 }else{db=null;render()}
 }
 </script>
