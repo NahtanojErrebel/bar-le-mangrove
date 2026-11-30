@@ -261,7 +261,7 @@ repertoire(){
  return `<div class="row sp"><h2>Répertoire</h2>${addBtn('songs','Morceau')}</div>
  <p class="mute small">${S.songs.length} morceaux · ${mmss(tot)} de musique au total</p>
  <input id="q" placeholder="Rechercher un morceau" value="${esc(q)}" style="max-width:360px">
- ${s.length?`<table class="stack" style="margin-top:10px"><thead><tr><th>Titre</th><th>Tonalité</th><th class="n">BPM</th><th class="n">Durée</th><th>Statut</th><th>Écouter</th></tr></thead><tbody>${s.map(x=>`<tr class="click" data-a="edit" data-c="songs" data-id="${esc(x.id)}"><td><b>${esc(x.title)}</b></td><td>${esc(x.key)}</td><td class="n">${esc(x.bpm)}</td><td class="n">${esc(x.dur)}</td><td><span class="tag ${x.status==='rode'?'repete':x.status==='travail'?'studio':''}">${esc(STAT[x.status]||'—')}</span></td><td>${scLinks(x)}</td></tr>`).join('')}</tbody></table>`:empty(q?'Aucun morceau ne correspond.':'Ajoutez vos premiers morceaux.')}
+ ${s.length?`<table class="stack" style="margin-top:10px"><thead><tr><th>Titre</th><th>Tonalité</th><th class="n">BPM</th><th class="n">Durée</th><th>Statut</th><th>Audio</th><th>Écouter</th></tr></thead><tbody>${s.map(x=>`<tr class="click" data-a="edit" data-c="songs" data-id="${esc(x.id)}"><td><b>${esc(x.title)}</b></td><td>${esc(x.key)}</td><td class="n">${esc(x.bpm)}</td><td class="n">${esc(x.dur)}</td><td><span class="tag ${x.status==='rode'?'repete':x.status==='travail'?'studio':''}">${esc(STAT[x.status]||'—')}</span></td><td>${(x.audio||[]).length?`<button class="chip" data-a="playsaud" data-id="${esc(x.id)}" data-i="0">▶ ${(x.audio||[]).length}</button>`:''}</td><td>${scLinks(x)}</td></tr>`).join('')}</tbody></table>`:empty(q?'Aucun morceau ne correspond.':'Ajoutez vos premiers morceaux.')}
  <div class="row sp" style="margin-top:36px"><h2>Setlists</h2><button class="btn" data-a="setlist" ${db?'':'disabled'}>+ Setlist</button></div>
  <div class="grid">${S.setlists.map(l=>{const ids=l.songs||[];const d=ids.reduce((a,i)=>a+secs(S.songs.find(x=>x.id===i)?.dur),0);
   return `<button class="card" style="text-align:left" data-a="setlist" data-id="${esc(l.id)}"><h3>${esc(l.name)}</h3><div class="mute small">${ids.length} morceaux · ${mmss(d)}</div><ol class="small" style="margin:10px 0 0;padding-left:20px">${ids.slice(0,6).map(i=>`<li>${esc(S.songs.find(x=>x.id===i)?.title||'?')}</li>`).join('')}${ids.length>6?'<li style="list-style:none">…</li>':''}</ol></button>`}).join('')||empty('Pas encore de setlist.')}</div>`;
@@ -419,6 +419,15 @@ function openRec(id){
  const del=$('rdel');if(del)del.addEventListener('click',async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Confirmer la suppression';return}close();
   if(it.path){const {error}=await sb.storage.from('fiches').remove([it.path]);if(error)return note('Suppression impossible : '+error.message)}try{await db.collection('recs').doc(it.id).delete()}catch(e){note('Suppression impossible.')}});
 }
+function songAudioHtml(s){const au=Array.isArray(s.audio)?s.audio:[];
+ return `<div id="saud" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)"><div class="row sp"><h3>Fichiers audio</h3><label class="btn" style="margin:0;color:#030504;cursor:pointer">+ Ajouter<input type="file" class="saud-in" data-id="${esc(s.id)}" accept="audio/*,video/*,.m4a,.wav,.mp3,.aif,.aiff,.flac,.ogg" multiple hidden></label></div>
+ <p class="mute small" style="margin:4px 0 8px">Démos, maquettes, pistes séparées, versions studio… 50 Mo max par fichier.</p>
+ ${au.length?`<ul class="list">${au.map((f,i)=>`<li class="task" style="grid-template-columns:minmax(0,1fr) auto auto auto"><div><div>${esc(f.name)}</div><div class="small mute">${esc(kb(f.size))}${f.addedBy&&mname(f.addedBy)?' · '+esc(mname(f.addedBy)):''}${f.created?' · '+esc(new Date(f.created).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})):''}</div></div><button type="button" class="btn" data-a="playsaud" data-id="${esc(s.id)}" data-i="${i}">▶</button><button type="button" class="btn ghost" data-a="dlsaud" data-id="${esc(s.id)}" data-i="${i}" aria-label="Télécharger">⤓</button><button type="button" class="btn ghost" data-a="delsaud" data-id="${esc(s.id)}" data-i="${i}">✕</button></li>`).join('')}</ul>`:'<p class="mute small">Aucun fichier pour ce morceau.</p>'}</div>`}
+async function playPath(path,title){const {data,error}=await sb.storage.from('fiches').createSignedUrl(path,3600*3);
+ if(error||!data?.signedUrl)return note('Lecture impossible : '+(error?.message||'lien indisponible'));
+ const pl=$('player');pl.innerHTML='';const t=document.createElement('b');t.className='small';t.textContent='♪ '+(title||'');const a=document.createElement('audio');a.controls=true;a.preload='auto';a.src=data.signedUrl;
+ const x=document.createElement('button');x.className='chip';x.textContent='Fermer';x.addEventListener('click',()=>{a.pause();pl.hidden=true;pl.innerHTML=''});pl.append(t,a,x);pl.hidden=false;a.play().catch(()=>{})}
+const refreshSaud=id=>{const s=S.songs.find(x=>x.id===id);const box=$('saud');if(s&&box)box.outerHTML=songAudioHtml(s)};
 async function playRec(id){const r=S.recs.find(x=>x.id===id);if(!r?.path)return;const {data,error}=await sb.storage.from('fiches').createSignedUrl(r.path,3600*3);
  if(error||!data?.signedUrl)return note('Lecture impossible : '+(error?.message||'lien indisponible'));
  const pl=$('player');pl.innerHTML='';const t=document.createElement('b');t.className='small';t.textContent='♪ '+(r.title||r.name||'');const a=document.createElement('audio');a.controls=true;a.preload='auto';a.src=data.signedUrl;
@@ -505,8 +514,9 @@ function openForm(c,id,fixed){
  $('sheet').innerHTML=`<form id="frm"><h3>${it?'Modifier':'Ajouter'} ${TITLES[c]}</h3>${f}<p class="note" id="ferr" style="margin-top:12px"></p>
  <div class="row sp" style="margin-top:16px"><div class="row"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div>${it?`<button class="btn ghost" type="button" id="del">Supprimer</button>`:''}</div></form>`;
  $('ov').hidden=false;$('ferr').textContent='';
+ if(c==='songs'&&it)$('sheet').insertAdjacentHTML('beforeend',songAudioHtml(it));
  {const fdt=$('f_date'),wd=$('wdn');if(fdt&&wd){const upd=()=>{const x=pd(fdt.value);wd.textContent=x?x.toLocaleDateString('fr-FR',{weekday:'long'})+'s':'semaines'};upd();fdt.addEventListener('input',upd);fdt.addEventListener('change',upd)}}
- $('frm').addEventListener('submit',async ev=>{ev.preventDefault();const d=it?strip(it):{created:Date.now()};
+ $('frm').addEventListener('submit',async ev=>{ev.preventDefault();const cur=it?(S[c].find(x=>x.id===it.id)||it):null;const d=cur?strip(cur):{created:Date.now()};
   for(const [k,l,t,o] of FIELDS[c]){if(t==='repchk'){d[k]=$('f_'+k).checked?(it?.repeat||'weekly'):'';continue}if(t==='links'){d[k]=$('f_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|');const url=p.pop().trim();return {label:p.join('|').trim(),url}}).filter(x=>/^https:\/\//.test(x.url));continue}let v=$('f_'+k).value.trim();if(t==='num')v=v===''?'':+v;if(o===1&&v===''){$('ferr').textContent=l+' est obligatoire.';return}d[k]=v}
   if(c==='unavail'&&(!d.to||d.to<d.from))d.to=d.from;
   if(!it&&me())d.addedBy=me().id;close();await save(c,it?.id,d)});
@@ -545,6 +555,9 @@ document.addEventListener('click',async e=>{
  else if(a==='pw')openPw();
  else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment. Demande à l\'admin du groupe un mot de passe provisoire.':'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
+ else if(a==='playsaud'||a==='dlsaud'||a==='delsaud'){const s=S.songs.find(x=>x.id===b.dataset.id);const f=(s?.audio||[])[+b.dataset.i];if(!f)return;
+  if(a==='playsaud')playPath(f.path,s.title+' — '+f.name);else if(a==='dlsaud')dlFile(f);
+  else{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}await sb.storage.from('fiches').remove([f.path]);await save('songs',s.id,{...strip(s),audio:s.audio.filter((_,i)=>i!==+b.dataset.i)});refreshSaud(s.id)}}
  else if(a==='agview'){agView=b.dataset.v;lsSet('blm-agview',agView);render()}
  else if(a==='calday'){calSel=calSel===b.dataset.v?'':b.dataset.v;render()}
  else if(a==='calnav'){const v=+b.dataset.v;if(!v){calMonth=today().slice(0,7);calSel=today()}else{const [y,m]=calMonth.split('-').map(Number);const d=new Date(y,m-1+v,1);calMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}render()}
@@ -574,6 +587,12 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}if(e.target.closest&&e.target.closest('#pf2')){pressDirty=true;const s=$('pstat');if(s)s.textContent='Modifications non enregistrées'}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='pf2')return;e.preventDefault();const vals={};PRESS_F.forEach(([k])=>vals[k]=$('p_'+k).value.trim());
  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;try{await savePress(vals);pressDirty=false;note('Dossier de presse enregistré.');render()}catch(err){note('Enregistrement impossible.')}btn.disabled=false});
+document.addEventListener('change',async e=>{if(!e.target.classList?.contains('saud-in'))return;const id=e.target.dataset.id;const files=[...e.target.files];if(!files.length)return;const added=[];
+ for(const f of files){if(f.size>50*1048576){note(f.name+' : trop lourd (50 Mo max). Exporte-le en MP3.');continue}note('Envoi de '+f.name+'…');
+  const path='morceaux/'+Date.now()+'-'+f.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-70);
+  const {error}=await sb.storage.from('fiches').upload(path,f,{contentType:f.type||'audio/mpeg',upsert:false});if(error){note('Envoi impossible : '+error.message);continue}
+  added.push({path,name:f.name,size:f.size,created:Date.now(),addedBy:me()?.id||''})}
+ const s=S.songs.find(x=>x.id===id);if(!s||!added.length)return;try{await save('songs',id,{...strip(s),audio:[...(Array.isArray(s.audio)?s.audio:[]),...added]});note(added.length+' fichier(s) ajouté(s).');refreshSaud(id)}catch(_){note('Enregistrement impossible.')}});
 document.addEventListener('change',async e=>{if(!e.target.classList?.contains('poster-in'))return;const ev=S.events.find(x=>x.id===e.target.dataset.id);const f=e.target.files[0];if(!ev||!f)return;
  if(f.size>15*1048576)return note('Image trop lourde (15 Mo max).');note('Envoi du visuel…');const path='affiches/'+Date.now()+'-'+f.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-60);
  const {error}=await sb.storage.from('presse').upload(path,f,{contentType:f.type||'image/jpeg',upsert:false});if(error)return note('Envoi impossible : '+error.message);
