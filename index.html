@@ -96,6 +96,10 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 @media(max-width:700px){#player{bottom:50px}}
 .poster{display:block;width:100%;max-width:240px;border-radius:10px;margin-top:12px;border:1px solid var(--line)}.hero.hp{grid-template-columns:auto minmax(0,1fr) minmax(0,220px)}.hero .poster{margin:0;max-width:220px;position:relative;z-index:1}
 @media(max-width:700px){.hero.hp{grid-template-columns:1fr}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:12px}.cal .wd{font-size:13px;color:var(--mute);text-align:center;padding:4px 0}
+.cal .d{min-height:96px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer}.cal .d.o{opacity:.35}.cal .d.t{border-color:var(--red)}.cal .d.s{outline:2px solid var(--ink)}
+.cal .n{font-size:13px;color:var(--mute)}.cal .ce{display:block;border-radius:4px;padding:1px 4px;font-size:13px;line-height:1.35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#030504;background:var(--red)}.cal .ce.un{background:transparent;border:1px dashed;color:var(--ink)}.cal .ce.repete{background:#9fe0b7}.cal .ce.autre{background:var(--mute)}
+@media(max-width:600px){.cal .d{min-height:58px;padding:3px}.cal .ce{font-size:0;height:7px;padding:0;border-radius:3px}.cal .ce.un{border-width:2px}}
 .ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.ph figure{margin:0;position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.ph button{position:absolute;top:6px;right:6px;background:#000c;color:var(--ink);border-radius:4px;padding:4px 8px;font-size:13px}
 .epk{max-width:920px;margin:0 auto}.epk .cover{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:14px;display:block;margin-bottom:22px}.epk h2{font-size:clamp(30px,5vw,46px)}.epk section{padding:22px 0;border-top:1px solid var(--line)}.epk blockquote{margin:0 0 14px;padding-left:14px;border-left:3px solid var(--red)}.epk iframe{width:100%;border:0;border-radius:10px;margin-top:10px}
 .epk-mode nav,.epk-mode #hello{display:none}
@@ -117,7 +121,7 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs'];let recSong='';
+const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs','unavail'];let recSong='',agView='',calMonth='',calSel='';
 const EPK=new URLSearchParams(location.search).has('epk');let pressDirty=false;
 let mustSetPw=/type=(invite|recovery|signup)/.test(location.hash),lockOv=false;
 const S={};COLS.forEach(c=>S[c]=[]);
@@ -154,15 +158,35 @@ const FIELDS={
  money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
  members:[['name','Prénom','text',1],['pseudo','Pseudo de connexion','text'],['role','Rôle / instrument','text'],['email','Adresse mail','email'],['phone','Téléphone','tel']],
  deadlines:[['title','Échéance','text',1],['date','Date limite','date',1],['kind','Type','sel',{ag:'Assemblée générale',admin:'Déclaration / préfecture',assurance:'Assurance',banque:'Banque / compta',cotis:'Cotisations',autre:'Autre'}],['done','Statut','sel',{'':'À faire',ok:'Fait'}],['notes','Notes (lieu, ordre du jour, pièces à fournir…)','area']],
+ unavail:[['member','Qui','ref','members',1],['from','Du','date',1],['to','Au (inclus)','date'],['note','Motif (optionnel : vacances, taf, tournage…)','text']],
  settings:[['name','Nom de l\'association','text',1],['statut','Forme juridique','text'],['rna','N° RNA','text'],['siren','N° SIREN','text'],['siret','N° SIRET du siège','text'],['creation','Date de création','text'],['naf','Code NAF/APE','text'],['president','Président·e','text'],['tresorier','Trésorier·e','text'],['address','Siège','text'],['notes','Notes (assurance, licence, AG, contacts…)','area']]
 };
-const TITLES={events:'une date',songs:'un morceau',tasks:'une tâche',money:'une opération',members:'un membre',deadlines:'une échéance',settings:'l\'association'};
+const TITLES={events:'une date',songs:'un morceau',tasks:'une tâche',money:'une opération',members:'un membre',unavail:'une indisponibilité',deadlines:'une échéance',settings:'l\'association'};
 
 function renderNav(){$('nav').innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}
+const unOn=(mid,d)=>d&&S.unavail.find(u=>u.member===mid&&u.from<=d&&(u.to||u.from)>=d);
+const unOnDay=d=>S.unavail.filter(u=>u.from<=d&&(u.to||u.from)>=d);
 function availHtml(e){
  if(!S.members.length)return '';
- return `<div class="avail">${S.members.map(m=>{const v=(e.avail||{})[m.id];const c=v==='oui'?'oui':v==='non'?'non':v==='?'?'q':'';
-  return `<button class="av ${c} ${me()?.id===m.id?'me':''}" data-a="avail" data-id="${esc(e.id)}" data-m="${esc(m.id)}" title="Changer la dispo"><i style="background:${mcol(m.id)}"></i>${esc(m.name)}${v==='?'?' ?':''}</button>`}).join('')}</div>`;
+ return `<div class="avail">${S.members.map(m=>{const v=(e.avail||{})[m.id];const un=!v&&unOn(m.id,e.date);const c=v==='oui'?'oui':(v==='non'||un)?'non':v==='?'?'q':'';
+  return `<button class="av ${c} ${me()?.id===m.id?'me':''}" data-a="avail" data-id="${esc(e.id)}" data-m="${esc(m.id)}" title="${un?'Indisponible'+(un.note?' : '+esc(un.note):''):'Changer la dispo'}"><i style="background:${mcol(m.id)}"></i>${esc(m.name)}${v==='?'?' ?':''}${un?' · indispo':''}</button>`}).join('')}</div>`;
+}
+function calHtml(){
+ const [y,mo]=calMonth.split('-').map(Number);const first=new Date(y,mo-1,1);const off=(first.getDay()+6)%7;const start=new Date(y,mo-1,1-off);const t=today();
+ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const last=new Date(y,mo,0);const cells=Math.ceil((off+last.getDate())/7)*7;let g='';
+ for(let i=0;i<cells;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=iso(d);
+  const evs=S.events.filter(e=>e.date===ds).sort(byDate);const uns=unOnDay(ds);
+  g+=`<div class="d ${d.getMonth()!==mo-1?'o':''} ${ds===t?'t':''} ${ds===calSel?'s':''}" data-a="calday" data-v="${ds}"><span class="n">${d.getDate()}</span>${evs.map(e=>`<span class="ce ${esc(e.type)}">${esc((e.time?e.time+' ':'')+(e.title||''))}</span>`).join('')}${uns.map(u=>`<span class="ce un" style="border-color:${mcol(u.member)}">${esc(mname(u.member))} indispo</span>`).join('')}</div>`}
+ let det='';if(calSel){const evs=S.events.filter(e=>e.date===calSel).sort(byDate);const uns=unOnDay(calSel);
+  det=`<div class="card" style="margin-top:14px"><div class="row sp"><h3 style="text-transform:capitalize">${esc(fd(calSel,{weekday:'long',day:'numeric',month:'long'}))}</h3><div class="row"><button class="btn ghost" data-a="new" data-c="events">+ Date</button><button class="btn" data-a="new" data-c="unavail">+ Indispo</button></div></div>
+  ${evs.length?`<ul class="list">${evs.map(evRow).join('')}</ul>`:'<p class="mute small">Rien de prévu ce jour-là.</p>'}
+  ${uns.length?`<p class="small" style="margin:10px 0 0">${uns.map(u=>`<button class="chip" data-a="edit" data-c="unavail" data-id="${esc(u.id)}" style="border-color:${mcol(u.member)}">${esc(mname(u.member))} indispo${u.note?' · '+esc(u.note):''} (${esc(fd(u.from,{day:'numeric',month:'short'}))}${u.to&&u.to!==u.from?' → '+esc(fd(u.to,{day:'numeric',month:'short'})):''})</button>`).join(' ')}</p>`:''}</div>`}
+ const up=[...S.unavail].filter(u=>(u.to||u.from)>=t).sort((a,b)=>String(a.from).localeCompare(String(b.from)));
+ return `<div class="row sp" style="margin-top:16px"><div class="row"><button class="btn ghost" data-a="calnav" data-v="-1" aria-label="Mois précédent">‹</button><h3 style="text-transform:capitalize;min-width:9em;text-align:center">${esc(first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))}</h3><button class="btn ghost" data-a="calnav" data-v="1" aria-label="Mois suivant">›</button></div><button class="chip" data-a="calnav" data-v="0">Aujourd'hui</button></div>
+ <div class="cal">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(w=>`<div class="wd">${w}</div>`).join('')}${g}</div>${det}
+ <h3 style="margin-top:28px">Indisponibilités à venir</h3>
+ ${up.length?`<ul class="list">${up.map(u=>`<li class="task" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="width:10px;height:10px;border-radius:50%;background:${mcol(u.member)}"></i><div><b>${esc(mname(u.member)||'?')}</b> <span class="small mute">${esc(fd(u.from,{weekday:'short',day:'numeric',month:'short'}))}${u.to&&u.to!==u.from?' → '+esc(fd(u.to,{weekday:'short',day:'numeric',month:'short'})):''}${u.note?' · '+esc(u.note):''}</span></div><button class="btn ghost" data-a="edit" data-c="unavail" data-id="${esc(u.id)}">…</button></li>`).join('')}</ul>`:'<p class="mute small">Aucune indisponibilité signalée.</p>'}`;
 }
 function evRow(e){
  const sl=S.setlists.find(s=>s.id===e.setlist);
@@ -211,10 +235,14 @@ accueil(){
  </div>`;
 },
 agenda(){
+ if(!agView)agView=lsGet('blm-agview')||'cal';if(!calMonth)calMonth=today().slice(0,7);
+ const head=`<div class="row sp"><h2>Agenda</h2><div class="row">${addBtn('unavail','Mon indispo')}${addBtn('events','Nouvelle date')}</div></div>
+ <div class="row" style="margin-top:14px"><button class="chip ${agView==='cal'?'on':''}" data-a="agview" data-v="cal">Calendrier</button><button class="chip ${agView==='list'?'on':''}" data-a="agview" data-v="list">Liste</button></div>`;
+ if(agView==='cal')return head+calHtml();
  const t=today();const list=S.events.filter(e=>past?e.date<t:e.date>=t||!e.date).sort(byDate);if(past)list.reverse();
  let cur='',h='';list.forEach(e=>{const mo=fd(e.date,{month:'long',year:'numeric'})||'Sans date';if(mo!==cur){if(cur)h+='</ul>';h+=`<div class="month">${esc(mo)}</div><ul class="list">`;cur=mo}h+=evRow(e)});if(cur)h+='</ul>';
- return `<div class="row sp"><h2>Agenda</h2>${addBtn('events','Nouvelle date')}</div>
- <div class="row" style="margin-top:14px"><button class="chip ${past?'':'on'}" data-a="past" data-v="0">À venir</button><button class="chip ${past?'on':''}" data-a="past" data-v="1">Passées</button><span class="mute small">Touchez un prénom pour indiquer sa dispo : oui → non → peut-être.</span></div>
+ return `${head}
+ <div class="row" style="margin-top:10px"><button class="chip ${past?'':'on'}" data-a="past" data-v="0">À venir</button><button class="chip ${past?'on':''}" data-a="past" data-v="1">Passées</button><span class="mute small">Touchez un prénom pour indiquer sa dispo : oui → non → peut-être.</span></div>
  ${h||empty(past?'Aucune date passée.':'Aucune date prévue pour l\'instant.')}`;
 },
 repertoire(){
@@ -456,7 +484,7 @@ const strip=o=>{const {id,...r}=o;return r};
 
 function openForm(c,id,fixed){
  let it=id?S[c].find(x=>x.id===id):null;if(!it&&fixed)it={id,...ASSO()};
- const f=FIELDS[c].map(([k,l,t,o])=>{const v=it?it[k]:(k==='date'&&c!=='events'?today():k==='type'?'repete':k==='kind'?'depense':k==='status'?'travail':(!it&&(k==='paidBy'||k==='owner')&&me())?me().id:'');let inp;
+ const f=FIELDS[c].map(([k,l,t,o])=>{const v=it?it[k]:(k==='date'&&c!=='events'?today():k==='type'?'repete':k==='kind'?'depense':k==='status'?'travail':(!it&&k==='from')?(calSel||today()):(!it&&(k==='paidBy'||k==='owner'||k==='member')&&me())?me().id:'');let inp;
   if(t==='sel')inp=`<select id="f_${k}">${Object.entries(o).map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
   else if(t==='ref')inp=`<select id="f_${k}"><option value="">—</option>${S[o].map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.name||x.title)}</option>`).join('')}</select>`;
   else if(t==='area')inp=`<textarea id="f_${k}">${esc(v)}</textarea>`;
@@ -468,6 +496,7 @@ function openForm(c,id,fixed){
  $('ov').hidden=false;$('ferr').textContent='';
  $('frm').addEventListener('submit',async ev=>{ev.preventDefault();const d=it?strip(it):{created:Date.now()};
   for(const [k,l,t,o] of FIELDS[c]){if(t==='links'){d[k]=$('f_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const p=x.split('|');const url=p.pop().trim();return {label:p.join('|').trim(),url}}).filter(x=>/^https:\/\//.test(x.url));continue}let v=$('f_'+k).value.trim();if(t==='num')v=v===''?'':+v;if(o===1&&v===''){$('ferr').textContent=l+' est obligatoire.';return}d[k]=v}
+  if(c==='unavail'&&(!d.to||d.to<d.from))d.to=d.from;
   if(!it&&me())d.addedBy=me().id;close();await save(c,it?.id,d)});
  const del=$('del');if(del)del.addEventListener('click',async()=>{if(del.dataset.sure){close();try{await db.collection(c).doc(it.id).delete()}catch(e){note('Suppression impossible.')}}else{del.dataset.sure=1;del.textContent='Confirmer la suppression';del.style.borderColor='var(--red)'}});
 }
@@ -504,6 +533,9 @@ document.addEventListener('click',async e=>{
  else if(a==='pw')openPw();
  else if(a==='forgotpw'){const em=($('g_e1')?.value||'').trim();if(!em){$('g_e').textContent='Entre d\'abord ton adresse mail ci-dessus.';return}b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});b.disabled=false;$('g_e').textContent=error?'Envoi impossible pour le moment. Demande à l\'admin du groupe un mot de passe provisoire.':'Si cette adresse a un compte, un lien pour choisir un nouveau mot de passe vient d\'être envoyé.'}
  else if(a==='updoc')openDoc();
+ else if(a==='agview'){agView=b.dataset.v;lsSet('blm-agview',agView);render()}
+ else if(a==='calday'){calSel=calSel===b.dataset.v?'':b.dataset.v;render()}
+ else if(a==='calnav'){const v=+b.dataset.v;if(!v){calMonth=today().slice(0,7);calSel=today()}else{const [y,m]=calMonth.split('-').map(Number);const d=new Date(y,m-1+v,1);calMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}render()}
  else if(a==='delposter'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev?.poster)return;const old=ev.poster;const d=strip(ev);delete d.poster;await save('events',ev.id,d);sb.storage.from('presse').remove([old])}
  else if(a==='uprec')openRec(b.dataset.id||'');
  else if(a==='playrec')playRec(b.dataset.id);
