@@ -455,6 +455,20 @@ function openVid(id){
  const del=$('vdel');if(del)del.addEventListener('click',async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Confirmer la suppression';return}close();
   if(it.path){const {error}=await sb.storage.from('fiches').remove([it.path]);if(error)return note('Suppression impossible : '+error.message)}try{await db.collection('videos').doc(it.id).delete()}catch(e){note('Suppression impossible.')}});
 }
+async function recMulti(fl,o,btn,err){btn.disabled=true;let ok=0;const ko=[],n=fl.length;
+ const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const songs=[...S.songs].filter(s=>nz(s.title)).sort((a,b)=>nz(b.title).length-nz(a.title).length);
+ for(const [i,f0] of fl.entries()){let file=f0;const base=f0.name.replace(/\.[^.]+$/,''),lab=`${i+1}/${n}`;
+  try{if(isLossless(file))file=await toMp3(file,p=>{btn.textContent=`${lab} : conversion ${p} %`});
+   if(file.size>50*1048576){ko.push(base+' (plus de 50 Mo)');continue}
+   btn.textContent=`${lab} : envoi…`;const path='repetes/'+Date.now()+'-'+file.name.normalize('NFD').replace(/[^\w.\-]+/g,'_').slice(-70);
+   const {error}=await sb.storage.from('fiches').upload(path,file,{contentType:file.type||'audio/mpeg',upsert:false});if(error)throw error;
+   const nb=' '+nz(base)+' ',m=songs.find(s=>nb.includes(' '+nz(s.title)+' '));
+   await save('recs',null,{created:Date.now(),addedBy:me()?.id||'',title:o.prefix?o.prefix+' – '+base:base,date:o.date,event:o.event,songs:m?[m.id]:[],url:'',notes:o.notes,path,name:file.name,size:file.size});ok++}
+  catch(x){ko.push(base+' ('+(x.message||'erreur')+')')}}
+ btn.disabled=false;btn.textContent='Enregistrer';
+ if(ko.length&&!ok)return err('Aucun fichier envoyé : '+ko.join(', '));
+ close();note(ok+' enregistrement(s) ajouté(s).'+(ko.length?' Problème avec : '+ko.join(', '):''))}
 function openRec(id){
  const it=id?S.recs.find(x=>x.id===id):null;const reps=S.events.filter(e=>e.type==='repete').sort(byDate).reverse();const songs=[...S.songs].sort((a,b)=>String(a.title).localeCompare(String(b.title)));
  $('sheet').innerHTML=`<form id="rf"><h3>${it?'Modifier l\'enregistrement':'Ajouter un enregistrement'}</h3>
@@ -462,13 +476,14 @@ function openRec(id){
  <label for="r_date">Date</label><input id="r_date" type="date" value="${esc(it?.date||today())}">
  ${reps.length?`<label for="r_ev">Répète</label><select id="r_ev"><option value="">—</option>${reps.map(e=>`<option value="${esc(e.id)}" data-d="${esc(e.date)}" ${it?.event===e.id?'selected':''}>${esc(fd(e.date,{day:'numeric',month:'short',year:'numeric'}))} · ${esc(e.title)}</option>`).join('')}</select>`:''}
  ${songs.length?`<label>Morceaux joués</label><div class="row">${songs.map(s=>`<label class="chip" style="margin:0;display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" value="${esc(s.id)}" class="r_song" style="width:18px;min-height:18px" ${(it?.songs||[]).includes(s.id)?'checked':''}>${esc(s.title)}</label>`).join('')}</div>`:''}
- ${it?'':`<label for="r_file">Fichier audio (les WAV, AIFF et FLAC sont convertis en MP3 automatiquement)</label><input id="r_file" type="file" accept="audio/*,video/*,.m4a,.wav,.mp3,.aif,.aiff,.flac,.ogg">`}
+ ${it?'':`<label for="r_file">Fichier(s) audio : tu peux en sélectionner plusieurs d\'un coup, un enregistrement par fichier (les WAV, AIFF et FLAC sont convertis en MP3)</label><input id="r_file" type="file" multiple accept="audio/*,video/*,.m4a,.wav,.mp3,.aif,.aiff,.flac,.ogg">`}
  <label for="r_url">${it?.path?'Lien externe (optionnel)':'ou lien (Drive, Dropbox, WeTransfer…)'}</label><input id="r_url" type="url" value="${esc(it?.url||'')}" placeholder="https://…">
  <label for="r_notes">Notes (ce qui marche, ce qui est à retravailler…)</label><textarea id="r_notes">${esc(it?.notes||'')}</textarea>
  <p class="note" id="re" style="margin-top:12px"></p><div class="row sp" style="margin-top:16px"><div class="row"><button class="btn" type="submit">Enregistrer</button><button class="btn ghost" type="button" data-a="close">Annuler</button></div>${it?'<button class="btn ghost" type="button" id="rdel">Supprimer</button>':''}</div></form>`;
  $('ov').hidden=false;$('re').textContent='';
  $('r_ev')?.addEventListener('change',e=>{const d=e.target.selectedOptions[0]?.dataset.d;if(d)$('r_date').value=d});
- $('rf').addEventListener('submit',async ev=>{ev.preventDefault();const err=t=>{$('re').textContent=t};const title=$('r_title').value.trim();if(!title)return err('Donne un titre à l\'enregistrement.');
+ $('rf').addEventListener('submit',async ev=>{ev.preventDefault();const err=t=>{$('re').textContent=t};const fl=[...($('r_file')?.files||[])];let title=$('r_title').value.trim();if(!title&&fl.length===1)title=fl[0].name.replace(/\.[^.]+$/,'');if(!title&&fl.length<2)return err('Donne un titre à l\'enregistrement.');
+  if(!it&&fl.length>1)return recMulti(fl,{prefix:title,date:$('r_date').value,event:$('r_ev')?.value||'',notes:$('r_notes').value.trim()},ev.target.querySelector('button[type=submit]'),err);
   const url=$('r_url').value.trim();if(url&&!/^https:\/\//.test(url))return err('Le lien doit commencer par https://');
   let file=$('r_file')?.files[0];if(!it&&!file&&!url)return err('Ajoute un fichier audio ou un lien.');
   const d={...(it?strip(it):{created:Date.now(),addedBy:me()?.id||''}),title,date:$('r_date').value,event:$('r_ev')?.value||'',songs:[...document.querySelectorAll('.r_song:checked')].map(x=>x.value),url,notes:$('r_notes').value.trim()};
