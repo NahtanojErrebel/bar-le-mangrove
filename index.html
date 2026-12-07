@@ -96,6 +96,7 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 
 .sheet.wide{width:min(960px,100%)}.vframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin-top:12px}.vframe iframe,.vframe video{position:absolute;inset:0;width:100%;height:100%;border:0}.lyr{white-space:pre-wrap;line-height:1.6;margin:16px 0 0;font-family:'Courier Prime',monospace;color:var(--ink)}.pis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:10px}.pi{position:relative;padding:14px 14px 12px;border-radius:3px;color:#0b1a11;box-shadow:0 6px 16px #0008;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;min-height:110px;display:flex;flex-direction:column;gap:8px}.pi:nth-child(odd){transform:rotate(-1.2deg)}.pi:nth-child(even){transform:rotate(1deg)}.pi.done{opacity:.4}.pi.done .pt{text-decoration:line-through}.pi .pm{font-size:12px;opacity:.75;margin-top:auto}.pi .pb{display:flex;gap:4px;justify-content:flex-end}.pi .pb button{min-width:36px;min-height:36px;border-radius:4px;color:#0b1a11;font-size:16px}.pi .pb button:hover{background:#0001}.piadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}.piadd textarea{min-height:44px;height:52px}
 .cw{display:block;width:100%;border:1px solid var(--line);border-radius:8px;margin-top:10px;cursor:pointer;background:#070908}#cw_o{height:64px}#cw_d{height:110px}
+.pll{list-style:none;padding:0;margin:22px 0 0}.pll li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}.pll button{flex:1;display:flex;gap:14px;align-items:center;text-align:left;padding:14px 6px;min-height:52px;color:var(--ink);font:inherit}.pll button.on{color:var(--red)}.pll button:disabled{opacity:.6;cursor:default}.pln{width:24px;color:var(--mute);font-size:13px}.plt{flex:1}.pls{color:var(--red)}
 .tag.final{background:#3fbf7a33;color:#bff5d3}
 #player{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#0b0f0c;border-top:1px solid var(--line);padding:10px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}#player[hidden]{display:none}#player audio{flex:1;min-width:220px;height:40px}
 @media(max-width:700px){#player{bottom:50px}}
@@ -128,8 +129,8 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs','unavail','videos','postits'];let vidProj='',recSong='',agView='',calMonth='',calSel='';
-const EPK=new URLSearchParams(location.search).has('epk');let pressDirty=false;
+const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs','unavail','videos','postits','playlists'];let vidProj='',recSong='',agView='',calMonth='',calSel='';
+const PLAY=new URLSearchParams(location.search).get('play')||'',EPK=new URLSearchParams(location.search).has('epk')||!!PLAY;let pressDirty=false;
 let mustSetPw=/type=(invite|recovery|signup)/.test(location.hash),lockOv=false;
 const S={};COLS.forEach(c=>S[c]=[]);
 let loaded=false,sb=null,session=null,authReady=false,chan=null,db=null,user=null,myId=null,lock=null,lockLoaded=false,unlocked=false,fails=0,waitUntil=0,gateMode='',whoInit=false,tab=(location.hash.slice(1)||'accueil'),past=false,who='all',showDone=false,q='';
@@ -342,7 +343,7 @@ repetes(){
   <div><div class="t"><b>${esc(r.title||r.name||'Enregistrement')}</b></div><div class="small mute">${esc(fd(r.date,{weekday:'short',day:'numeric',month:'short'}))}${sg.length?' · '+sg.map(esc).join(', '):''}${r.size?' · '+esc(kb(r.size)):''}${r.addedBy&&mname(r.addedBy)?' · '+esc(mname(r.addedBy)):''}</div>${r.notes?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${esc(r.notes)}</div>`:''}</div>
   <div class="row">${r.path?`<button class="btn" data-a="playrec" data-id="${esc(r.id)}">▶ Écouter</button><button class="btn ghost" data-a="dlrec" data-id="${esc(r.id)}" aria-label="Télécharger">⤓</button>`:''}${link?`<a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(r.url)}" target="_blank" rel="noopener">Ouvrir le lien</a>`:''}<button class="btn ghost" data-a="uprec" data-id="${esc(r.id)}">…</button></div></li>`});
  if(cur)body+='</ul>';
- return piHtml+`<div class="row sp"><div><h2>Enregistrements</h2><p class="mute small" style="margin:4px 0 0">Tous les enregistrements de répétition, à réécouter ensemble. ★ = bonne prise.</p></div><div class="row"><button class="btn ghost" data-a="cut">✂ Découper une répète</button><button class="btn ghost" data-a="conv">Convertir WAV → MP3</button><button class="btn" data-a="uprec">+ Ajouter un enregistrement</button></div></div>
+ return piHtml+`<div class="row sp"><div><h2>Enregistrements</h2><p class="mute small" style="margin:4px 0 0">Tous les enregistrements de répétition, à réécouter ensemble. ★ = bonne prise.</p></div><div class="row"><button class="btn ghost" data-a="plists">🔗 Playlist à partager</button><button class="btn ghost" data-a="cut">✂ Découper une répète</button><button class="btn ghost" data-a="conv">Convertir WAV → MP3</button><button class="btn" data-a="uprec">+ Ajouter un enregistrement</button></div></div>
  ${used.length?`<div class="row" style="margin:16px 0 0"><button class="chip ${recSong?'':'on'}" data-a="recsong" data-v="">Tous</button>${used.map(s=>`<button class="chip ${recSong===s.id?'on':''}" data-a="recsong" data-v="${esc(s.id)}">${esc(s.title)}</button>`).join('')}</div>`:''}
  ${body||empty(recSong?'Aucun enregistrement pour ce morceau.':'Ajoutez votre premier enregistrement de répète : un fichier audio (50 Mo max) ou un lien Drive, Dropbox, WeTransfer…')}`;
 },
@@ -629,6 +630,45 @@ async function cutSend(btn){const segs=cutSegs().filter(s=>s.m.keep),st=$('cut_s
    await save('recs',null,{created:Date.now(),addedBy:me()?.id||'',title:lab,date,event:'',songs:s.m.song?[s.m.song]:[],url:'',notes:`Extrait de ${orig} (${cutFmt(s.t0)} → ${cutFmt(s.t1)})`,path,name:fn,size:bl.size});ok++;s.m.keep=false}
   catch(x){ko.push(lab+' ('+(x.message||'erreur')+')')}}
  btn.disabled=false;cutList();st.textContent=`${ok} partie(s) envoyée(s) dans Répètes.`+(ko.length?' Problème avec : '+ko.join(', '):'')}
+let PL=[],plI=-1;
+const plLink=id=>location.origin+location.pathname+'?play='+encodeURIComponent(id);
+const plTok=()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);return [...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')};
+function openPlaylists(selDate){
+ const recs=S.recs.filter(r=>r.path||/^https:\/\//.test(String(r.url||'')));const dates=[...new Set(recs.map(r=>r.date).filter(Boolean))].sort().reverse();
+ const d=selDate||dates[0]||'';const list=recs.filter(r=>r.date===d).sort((a,b)=>String(a.title||a.name).localeCompare(String(b.title||b.name),'fr',{numeric:true}));
+ const pls=[...S.playlists].sort((a,b)=>(b.created||0)-(a.created||0));
+ $('sheet').innerHTML=`<div id="plbox"><h3>🔗 Playlists à partager</h3><p class="mute small" style="margin:4px 0 0">Crée un lien d'écoute avec les morceaux d'une répète : la personne qui le reçoit écoute sans se connecter et ne voit rien d'autre de la plateforme.</p>
+ ${dates.length?`<label for="pl_date">Répète</label><select id="pl_date">${dates.map(x=>`<option value="${esc(x)}" ${x===d?'selected':''}>${esc(fd(x,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · ${recs.filter(r=>r.date===x).length} enregistrement(s)</option>`).join('')}</select>
+ <label for="pl_title">Titre de la playlist</label><input id="pl_title" value="${esc('Mangrove · répète du '+fd(d,{day:'numeric',month:'long',year:'numeric'}))}">
+ <label>Morceaux (décoche ceux à ne pas partager)</label><ul class="list" style="margin-top:6px">${list.map(r=>`<li class="task" style="grid-template-columns:auto minmax(0,1fr);align-items:center"><input type="checkbox" class="pl_rec" value="${esc(r.id)}" checked style="width:20px;min-height:20px" aria-label="Inclure"><div>${esc(r.title||r.name||'Enregistrement')}${r.star?' ★':''}</div></li>`).join('')}</ul>
+ <p class="note" id="pl_e" style="margin-top:10px"></p><div class="row" style="margin-top:12px"><button class="btn" type="button" id="pl_go">Créer le lien</button><button class="btn ghost" type="button" data-a="close">Fermer</button></div>`:`${empty('Ajoute d\'abord des enregistrements de répète.')}<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-a="close">Fermer</button></div>`}
+ ${pls.length?`<div class="month" style="margin-top:28px">Liens déjà créés</div><ul class="list">${pls.map(p=>`<li class="task" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><b>${esc(p.title||'Playlist')}</b><div class="small mute">${(p.recs||[]).length} morceau(x)${p.date?' · '+esc(fd(p.date,{day:'numeric',month:'short',year:'numeric'})):''}</div></div><div class="row" style="gap:4px"><button class="chip" type="button" data-p="copy" data-id="${esc(p.id)}">Copier le lien</button><a class="chip" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(plLink(p.id))}" target="_blank" rel="noopener">Ouvrir</a><button class="chip" type="button" data-p="del" data-id="${esc(p.id)}" title="Le lien ne fonctionnera plus">Supprimer</button></div></li>`).join('')}</ul>`:''}</div>`;
+ $('ov').hidden=false;const box=$('plbox');
+ $('pl_date')?.addEventListener('change',e=>openPlaylists(e.target.value));
+ $('pl_go')?.addEventListener('click',async e=>{const ids=[...document.querySelectorAll('.pl_rec:checked')].map(x=>x.value);if(!ids.length){$('pl_e').textContent='Coche au moins un morceau.';return}
+  e.target.disabled=true;const id=plTok();await save('playlists',id,{title:$('pl_title').value.trim()||'Mangrove · répète',date:$('pl_date').value,recs:ids,created:Date.now(),by:me()?.id||''});
+  await plCopy(id);openPlaylists($('pl_date')?.value);note('Lien créé et copié : tu peux le coller dans un message.')});
+ box.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b)return;const id=b.dataset.id;
+  if(b.dataset.p==='copy'){await plCopy(id);b.textContent='Copié ✓';setTimeout(()=>{b.textContent='Copier le lien'},1800)}
+  else if(b.dataset.p==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}try{await db.collection('playlists').doc(id).delete()}catch(_){}openPlaylists($('pl_date')?.value)}})}
+async function plCopy(id){const u=plLink(id);try{await navigator.clipboard.writeText(u)}catch(_){prompt('Copie ce lien :',u)}}
+async function loadPlay(){document.body.classList.add('epk-mode');document.querySelector('.brand h1').textContent='MANGROVE';const v=$('view');
+ if(!sb){v.innerHTML='<p class="mute">Playlist indisponible.</p>';return}
+ const {data}=await sb.from('items').select('data').eq('col','playlists').eq('id',PLAY).maybeSingle();const pl=data?.data;
+ if(!pl){v.innerHTML='<div class="epk"><h2>Playlist introuvable</h2><p class="mute">Ce lien n\'existe plus ou a été supprimé.</p></div>';return}
+ document.title='Mangrove · '+(pl.title||'Répète');const ids=Array.isArray(pl.recs)?pl.recs:[];
+ const {data:rows}=ids.length?await sb.from('items').select('id,data').eq('col','recs').in('id',ids):{data:[]};
+ const m=new Map((rows||[]).map(r=>[r.id,{...(r.data||{}),id:r.id}]));PL=ids.map(i=>m.get(i)).filter(Boolean);
+ v.innerHTML=`<div class="epk plp"><p class="mute small" style="margin:0;letter-spacing:.12em;text-transform:uppercase">Écoute privée</p><h2 style="margin:6px 0 4px">${esc(pl.title||'Répète')}</h2><p class="mute small" style="margin:0">${PL.length} morceau(x)${pl.date?' · '+esc(fd(pl.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})):''}</p>
+ <ol class="pll">${PL.map((r,i)=>`<li><button type="button" data-t="${i}" ${r.path?'':'disabled'}><span class="pln">${i+1}</span><span class="plt">${esc(r.title||r.name||'Morceau')}</span><span class="pls" id="pls${i}">${r.path?'▶':''}</span></button>${!r.path&&/^https:\/\//.test(String(r.url||''))?`<a class="chip" style="text-decoration:none" href="${esc(r.url)}" target="_blank" rel="noopener">Ouvrir le lien</a>`:''}</li>`).join('')||'<li class="mute">Aucun morceau disponible.</li>'}</ol>
+ <audio id="pl_au" controls preload="none" style="width:100%;margin-top:18px"></audio><p class="mute small" id="pl_now" style="margin:8px 0 0"></p></div>`;
+ v.querySelector('.pll').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)plPlay(+b.dataset.t)});
+ $('pl_au').addEventListener('ended',()=>{for(let j=plI+1;j<PL.length;j++)if(PL[j].path)return plPlay(j)})}
+async function plPlay(i){const r=PL[i];if(!r?.path)return;plI=i;const au=$('pl_au');
+ document.querySelectorAll('.pll button').forEach((b,j)=>{b.classList.toggle('on',j===i);const s=$('pls'+j);if(s&&PL[j].path)s.textContent=j===i?'♪':'▶'});
+ $('pl_now').textContent='Chargement…';const {data,error}=await sb.storage.from('fiches').createSignedUrl(r.path,3600*6);
+ if(error||!data?.signedUrl){$('pl_now').textContent='Lecture impossible pour ce morceau.';return}
+ au.src=data.signedUrl;au.play().catch(()=>{});$('pl_now').textContent='En lecture : '+(r.title||r.name||'')}
 function openConv(){
  $('sheet').innerHTML=`<div><h3>Convertir WAV → MP3</h3><p class="mute small" style="margin:6px 0 0">Choisis un ou plusieurs fichiers WAV, AIFF ou FLAC : ils sont convertis en MP3 (192 kbps) directement sur ton appareil, rien n'est envoyé en ligne.</p>
  <label class="btn" style="margin:14px 0 0;display:inline-flex;color:#030504;cursor:pointer">Choisir des fichiers<input type="file" id="cv_in" accept=".wav,.wave,.aif,.aiff,.flac,audio/*" multiple hidden></label>
@@ -830,6 +870,7 @@ document.addEventListener('click',async e=>{
  else if(a==='uprec')openRec(b.dataset.id||'');
  else if(a==='upvid')openVid(b.dataset.id||'');
  else if(a==='cut')openCut();
+ else if(a==='plists')openPlaylists();
  else if(a==='addpi'){const x=$('pi_txt'),text=x?.value.trim();if(!text){x?.focus();return}b.disabled=true;try{await save('postits',null,{text,date:$('pi_date')?.value||today(),song:$('pi_song')?.value||'',by:me()?.id||'',done:false,created:Date.now()});if($('pi_txt'))$('pi_txt').value=''}catch(_){note('Ajout impossible.')}b.disabled=false}
  else if(a==='pidone'){const p=S.postits.find(x=>x.id===b.dataset.id);if(p)await save('postits',p.id,{...strip(p),done:!p.done})}
  else if(a==='pidel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sûr ?';b.style.fontSize='12px';return}try{await db.collection('postits').doc(b.dataset.id).delete()}catch(_){note('Suppression impossible.')}}
@@ -908,7 +949,7 @@ function setSession(s){const was=!!session;session=s||null;myId=session?.user?.i
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)loadAll()});
 if(window.supabase&&SUPABASE_URL&&SUPABASE_KEY){
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- if(EPK){loadEpk()}else{render();
+ if(EPK){PLAY?loadPlay():loadEpk()}else{render();
  setSession({user:{id:'groupe'}});}
 }else{db=null;render()}
 }
