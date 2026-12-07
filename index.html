@@ -94,7 +94,9 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
 .recs li{grid-template-columns:44px minmax(0,1fr) auto}.star{font-size:20px;color:var(--mute);min-width:44px;min-height:44px}.star.on{color:var(--red)}
 
-.sheet.wide{width:min(960px,100%)}.vframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin-top:12px}.vframe iframe,.vframe video{position:absolute;inset:0;width:100%;height:100%;border:0}.tag.final{background:#3fbf7a33;color:#bff5d3}
+.sheet.wide{width:min(960px,100%)}.vframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin-top:12px}.vframe iframe,.vframe video{position:absolute;inset:0;width:100%;height:100%;border:0}.lyr{white-space:pre-wrap;line-height:1.6;margin:16px 0 0;font-family:'Courier Prime',monospace;color:var(--ink)}.pis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:10px}.pi{position:relative;padding:14px 14px 12px;border-radius:3px;color:#0b1a11;box-shadow:0 6px 16px #0008;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;min-height:110px;display:flex;flex-direction:column;gap:8px}.pi:nth-child(odd){transform:rotate(-1.2deg)}.pi:nth-child(even){transform:rotate(1deg)}.pi.done{opacity:.4}.pi.done .pt{text-decoration:line-through}.pi .pm{font-size:12px;opacity:.75;margin-top:auto}.pi .pb{display:flex;gap:4px;justify-content:flex-end}.pi .pb button{min-width:36px;min-height:36px;border-radius:4px;color:#0b1a11;font-size:16px}.pi .pb button:hover{background:#0001}.piadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}.piadd textarea{min-height:44px;height:52px}
+.cw{display:block;width:100%;border:1px solid var(--line);border-radius:8px;margin-top:10px;cursor:pointer;background:#070908}#cw_o{height:64px}#cw_d{height:110px}
+.tag.final{background:#3fbf7a33;color:#bff5d3}
 #player{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#0b0f0c;border-top:1px solid var(--line);padding:10px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}#player[hidden]{display:none}#player audio{flex:1;min-width:220px;height:40px}
 @media(max-width:700px){#player{bottom:50px}}
 .poster{display:block;width:100%;max-width:240px;border-radius:10px;margin-top:12px;border:1px solid var(--line)}.hero.hp{grid-template-columns:auto minmax(0,1fr) minmax(0,220px)}.hero .poster{margin:0;max-width:220px;position:relative;z-index:1}
@@ -126,7 +128,7 @@ a.sc{display:inline-block;color:#8fdcab;text-decoration:none;font-size:14px;whit
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs','unavail','videos'];let vidProj='',recSong='',agView='',calMonth='',calSel='';
+const COLS=['members','events','songs','setlists','tasks','money','settings','fiches','docs','deadlines','press','recs','unavail','videos','postits'];let vidProj='',recSong='',agView='',calMonth='',calSel='';
 const EPK=new URLSearchParams(location.search).has('epk');let pressDirty=false;
 let mustSetPw=/type=(invite|recovery|signup)/.test(location.hash),lockOv=false;
 const S={};COLS.forEach(c=>S[c]=[]);
@@ -158,7 +160,7 @@ const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'')
 
 const FIELDS={
  events:[['title','Titre','text',1],['type','Type','sel',TYPES],['date','Date (première fois)','date',1],['time','Heure','time'],['repeat','Récurrence','repchk'],['until','Jusqu\'au (optionnel)','date'],['place','Lieu','text'],['setlist','Setlist','ref','setlists'],['fee','Cachet prévu (€, facturé par l\'asso)','num'],['notes','Notes (contact, horaires, matos…)','area']],
- songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['notes','Notes, paroles, structure','area']],
+ songs:[['title','Titre','text',1],['key','Tonalité','text'],['bpm','Tempo (BPM)','num'],['dur','Durée (m:ss)','text'],['status','Statut','sel',STAT],['sc','Liens SoundCloud (un par ligne : Version | lien)','links'],['lyrics','Paroles','area'],['notes','Notes, structure','area']],
  tasks:[['title','Tâche','text',1],['owner','Qui s\'en charge','ref','members'],['due','Échéance','date'],['area','Domaine','sel',Object.fromEntries(AREAS.map(a=>[a,a]))],['notes','Détails','area']],
  money:[['label','Libellé','text',1],['kind','Type','sel',{cachet:'Cachet (facturé par l\'asso)',recette:'Autre recette',depense:'Dépense'}],['amount','Montant (€)','num',1],['date','Date','date'],['paidBy','Payé / avancé par','ref','members'],['notes','Notes','area']],
  members:[['name','Prénom','text',1],['pseudo','Pseudo de connexion','text'],['role','Rôle / instrument','text'],['email','Adresse mail','email'],['phone','Téléphone','tel']],
@@ -266,7 +268,7 @@ repertoire(){
  return `<div class="row sp"><h2>Répertoire</h2><div class="row">${S.songs.some(x=>(x.audio||[]).length&&(!x.dur||!x.bpm||!x.key))?'<button class="btn ghost" data-a="autoanal">Détecter durée, tonalité et BPM</button>':''}${addBtn('songs','Morceau')}</div></div>
  <p class="mute small">${S.songs.length} morceaux · ${mmss(tot)} de musique au total</p>
  <input id="q" placeholder="Rechercher un morceau" value="${esc(q)}" style="max-width:360px">
- ${s.length?`<table class="stack" style="margin-top:10px"><thead><tr><th>Titre</th><th>Tonalité</th><th class="n">BPM</th><th class="n">Durée</th><th>Statut</th><th>Audio</th><th>Écouter</th></tr></thead><tbody>${s.map(x=>`<tr class="click" data-a="edit" data-c="songs" data-id="${esc(x.id)}"><td><b>${esc(x.title)}</b></td><td>${esc(x.key)}</td><td class="n">${esc(x.bpm)}</td><td class="n">${esc(x.dur)}</td><td><span class="tag ${x.status==='rode'?'repete':x.status==='travail'?'studio':''}">${esc(STAT[x.status]||'—')}</span></td><td>${(x.audio||[]).length?`<button class="chip" data-a="playsaud" data-id="${esc(x.id)}" data-i="0">▶ ${(x.audio||[]).length}</button>`:''}</td><td>${scLinks(x)}</td></tr>`).join('')}</tbody></table>`:empty(q?'Aucun morceau ne correspond.':'Ajoutez vos premiers morceaux.')}
+ ${s.length?`<table class="stack" style="margin-top:10px"><thead><tr><th>Titre</th><th>Tonalité</th><th class="n">BPM</th><th class="n">Durée</th><th>Statut</th><th>Audio</th><th>Écouter</th></tr></thead><tbody>${s.map(x=>`<tr class="click" data-a="edit" data-c="songs" data-id="${esc(x.id)}"><td><b>${esc(x.title)}</b>${x.lyrics?` <button class="chip" style="min-height:30px;padding:3px 9px;font-size:12px;margin-left:6px" data-a="lyrics" data-id="${esc(x.id)}">Paroles</button>`:''}</td><td>${esc(x.key)}</td><td class="n">${esc(x.bpm)}</td><td class="n">${esc(x.dur)}</td><td><span class="tag ${x.status==='rode'?'repete':x.status==='travail'?'studio':''}">${esc(STAT[x.status]||'—')}</span></td><td>${(x.audio||[]).length?`<button class="chip" data-a="playsaud" data-id="${esc(x.id)}" data-i="0">▶ ${(x.audio||[]).length}</button>`:''}</td><td>${scLinks(x)}</td></tr>`).join('')}</tbody></table>`:empty(q?'Aucun morceau ne correspond.':'Ajoutez vos premiers morceaux.')}
  <div class="row sp" style="margin-top:36px"><h2>Setlists</h2><button class="btn" data-a="setlist" ${db?'':'disabled'}>+ Setlist</button></div>
  <div class="grid">${S.setlists.map(l=>{const ids=l.songs||[];const d=ids.reduce((a,i)=>a+secs(S.songs.find(x=>x.id===i)?.dur),0);
   return `<button class="card" style="text-align:left" data-a="setlist" data-id="${esc(l.id)}"><h3>${esc(l.name)}</h3><div class="mute small">${ids.length} morceaux · ${mmss(d)}</div><ol class="small" style="margin:10px 0 0;padding-left:20px">${ids.slice(0,6).map(i=>`<li>${esc(S.songs.find(x=>x.id===i)?.title||'?')}</li>`).join('')}${ids.length>6?'<li style="list-style:none">…</li>':''}</ol></button>`}).join('')||empty('Pas encore de setlist.')}</div>`;
@@ -322,6 +324,16 @@ videos(){
  ${groups||empty('Ajoutez la première version d\'un clip : un fichier vidéo (50 Mo max) ou un lien YouTube (non répertorié), Vimeo, Google Drive, Dropbox…')}`;
 },
 repetes(){
+ const piC=['#c9f2d8','#9fe0b7','#e7fff0','#b6e8c9','#8fdcab'];const pis=[...S.postits].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(a.done-b.done)||(b.created||0)-(a.created||0));
+ let pcur='',pbody='';pis.forEach(p=>{if(p.date!==pcur){if(pcur!=='')pbody+='</div>';pbody+=`<div class="month">Répète du ${esc(fd(p.date,{weekday:'long',day:'numeric',month:'long'})||'?')}</div><div class="pis">`;pcur=p.date}
+  const mi=S.members.findIndex(m=>m.id===p.by);const sg=p.song?S.songs.find(s=>s.id===p.song)?.title:'';
+  pbody+=`<div class="pi ${p.done?'done':''}" style="background:${piC[(mi<0?0:mi)%piC.length]}"><div class="pt">${esc(p.text)}</div><div class="pm">${sg?'♪ '+esc(sg)+' · ':''}${esc(mname(p.by)||'')}</div><div class="pb"><button data-a="pidone" data-id="${esc(p.id)}" aria-label="${p.done?'Remettre à faire':'C\'est réglé'}">${p.done?'↺':'✓'}</button><button data-a="pidel" data-id="${esc(p.id)}" aria-label="Supprimer le post-it">×</button></div></div>`});
+ if(pcur!=='')pbody+='</div>';
+ const songsSorted=[...S.songs].sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+ const piHtml=`<div style="margin-bottom:36px"><h2>Post-it de répète</h2><p class="mute small" style="margin:4px 0 0">Ce qu'on ne veut pas oublier : un passage à revoir, un réglage, une idée… ✓ quand c'est réglé.</p>
+ <div class="piadd"><textarea id="pi_txt" placeholder="Ex. Spiral out : caler la reprise après le break" maxlength="400"></textarea><button class="btn" data-a="addpi">+ Post-it</button></div>
+ <div class="row" style="margin-top:8px;gap:8px"><input id="pi_date" type="date" value="${esc(today())}" style="max-width:170px" aria-label="Date de la répète">${songsSorted.length?`<select id="pi_song" style="max-width:220px" aria-label="Morceau concerné"><option value="">Morceau (optionnel)</option>${songsSorted.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select>`:''}</div>
+ ${pbody||empty('Aucun post-it pour l\'instant. Après la répète, notez ici ce qu\'il ne faut pas oublier.')}</div>`;
  const used=[...new Set(S.recs.flatMap(r=>Array.isArray(r.songs)?r.songs:[]))].map(id=>S.songs.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>String(a.title).localeCompare(String(b.title)));
  const list=[...S.recs].filter(r=>!recSong||(r.songs||[]).includes(recSong)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.created||0)-(a.created||0));
  let cur='',body='';list.forEach(r=>{const mo=fd(r.date,{month:'long',year:'numeric'})||'Sans date';if(mo!==cur){if(cur)body+='</ul>';body+=`<div class="month">${esc(mo)}</div><ul class="list recs">`;cur=mo}
@@ -330,7 +342,7 @@ repetes(){
   <div><div class="t"><b>${esc(r.title||r.name||'Enregistrement')}</b></div><div class="small mute">${esc(fd(r.date,{weekday:'short',day:'numeric',month:'short'}))}${sg.length?' · '+sg.map(esc).join(', '):''}${r.size?' · '+esc(kb(r.size)):''}${r.addedBy&&mname(r.addedBy)?' · '+esc(mname(r.addedBy)):''}</div>${r.notes?`<div class="small" style="white-space:pre-wrap;margin-top:4px">${esc(r.notes)}</div>`:''}</div>
   <div class="row">${r.path?`<button class="btn" data-a="playrec" data-id="${esc(r.id)}">▶ Écouter</button><button class="btn ghost" data-a="dlrec" data-id="${esc(r.id)}" aria-label="Télécharger">⤓</button>`:''}${link?`<a class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="${esc(r.url)}" target="_blank" rel="noopener">Ouvrir le lien</a>`:''}<button class="btn ghost" data-a="uprec" data-id="${esc(r.id)}">…</button></div></li>`});
  if(cur)body+='</ul>';
- return `<div class="row sp"><div><h2>Répètes</h2><p class="mute small" style="margin:4px 0 0">Tous les enregistrements de répétition, à réécouter ensemble. ★ = bonne prise.</p></div><div class="row"><button class="btn ghost" data-a="conv">Convertir WAV → MP3</button><button class="btn" data-a="uprec">+ Ajouter un enregistrement</button></div></div>
+ return piHtml+`<div class="row sp"><div><h2>Enregistrements</h2><p class="mute small" style="margin:4px 0 0">Tous les enregistrements de répétition, à réécouter ensemble. ★ = bonne prise.</p></div><div class="row"><button class="btn ghost" data-a="cut">✂ Découper une répète</button><button class="btn ghost" data-a="conv">Convertir WAV → MP3</button><button class="btn" data-a="uprec">+ Ajouter un enregistrement</button></div></div>
  ${used.length?`<div class="row" style="margin:16px 0 0"><button class="chip ${recSong?'':'on'}" data-a="recsong" data-v="">Tous</button>${used.map(s=>`<button class="chip ${recSong===s.id?'on':''}" data-a="recsong" data-v="${esc(s.id)}">${esc(s.title)}</button>`).join('')}</div>`:''}
  ${body||empty(recSong?'Aucun enregistrement pour ce morceau.':'Ajoutez votre premier enregistrement de répète : un fichier audio (50 Mo max) ou un lien Drive, Dropbox, WeTransfer…')}`;
 },
@@ -407,6 +419,9 @@ async function dlFile(f){if(!f)return;const w=window.open('','_blank');
  if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl}
 async function delFile(c,f){if(!f)return;const {error}=await sb.storage.from('fiches').remove([f.path]);if(error)return note('Suppression impossible : '+error.message);
  try{await db.collection(c).doc(f.id).delete()}catch(e){note('Suppression impossible.')}}
+let lyrSize=+(lsGet('blm-lyr')||18);
+function showLyrics(id){const s=S.songs.find(x=>x.id===id);if(!s)return;const sh=$('sheet');sh.classList.add('wide');
+ sh.innerHTML=`<div class="row sp"><div><h3 style="margin:0">${esc(s.title)}</h3><div class="small mute">${[s.key,s.bpm?s.bpm+' BPM':'',s.dur].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row"><button class="chip" data-a="lyrsz" data-v="-2" aria-label="Texte plus petit">A−</button><button class="chip" data-a="lyrsz" data-v="2" aria-label="Texte plus grand">A+</button><button class="btn ghost" type="button" data-a="lyredit" data-id="${esc(s.id)}">Modifier</button><button class="btn ghost" type="button" data-a="close">Fermer</button></div></div><div class="lyr" id="lyr" style="font-size:${lyrSize}px">${esc(s.lyrics||'')}</div>`;$('ov').hidden=false}
 function vidEmbed(u){u=String(u||'');let m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);if(m)return 'https://www.youtube-nocookie.com/embed/'+m[1];
  m=u.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([\w]+))?/);if(m)return 'https://player.vimeo.com/video/'+m[1]+(m[2]?'?h='+m[2]:'');
  m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);if(m)return 'https://drive.google.com/file/d/'+m[1]+'/preview';return ''}
@@ -486,6 +501,119 @@ async function toMp3(file,prog){await loadLame();if(file.size>600*1048576)throw 
  for(let i=0,k=0;i<n;i+=B,k++){const e=Math.min(n,i+B);const m=ch>1?enc.encodeBuffer(toI(L,i,e),toI(R,i,e)):enc.encodeBuffer(toI(L,i,e));if(m.length)out.push(new Uint8Array(m));if(k%25===0){prog&&prog(Math.round(i/n*100));await new Promise(r=>setTimeout(r,0))}}
  const fl=enc.flush();if(fl.length)out.push(new Uint8Array(fl));prog&&prog(100);
  return new File(out,file.name.replace(/\.[^.]+$/,'')+'.mp3',{type:'audio/mpeg'})}
+const CUTR=10;let CUT=null;
+const cutFmt=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+async function encChans(chs,sr,prog){await loadLame();
+ if(![32000,44100,48000].includes(sr)){const b=new AudioBuffer({length:chs[0].length,numberOfChannels:chs.length,sampleRate:sr});chs.forEach((x,j)=>b.copyToChannel(x,j));const off=new OfflineAudioContext(chs.length,Math.ceil(b.duration*44100),44100);const s=off.createBufferSource();s.buffer=b;s.connect(off.destination);s.start();const r=await off.startRendering();chs=chs.map((_,j)=>r.getChannelData(j));sr=44100}
+ const ch=chs.length,enc=new lamejs.Mp3Encoder(ch,sr,192),L=chs[0],R=ch>1?chs[1]:null,n=L.length,B=1152*20,out=[];
+ const toI=(a,s,e)=>{const r=new Int16Array(e-s);for(let i=s;i<e;i++){let x=a[i];x=x<-1?-1:x>1?1:x;r[i-s]=x<0?x*0x8000:x*0x7FFF}return r};
+ for(let i=0,k=0;i<n;i+=B,k++){const e=Math.min(n,i+B);const m=R?enc.encodeBuffer(toI(L,i,e),toI(R,i,e)):enc.encodeBuffer(toI(L,i,e));if(m.length)out.push(new Uint8Array(m));if(k%25===0){prog&&prog(Math.round(i/n*100));await new Promise(r=>setTimeout(r,0))}}
+ const fl=enc.flush();if(fl.length)out.push(new Uint8Array(fl));return new Blob(out,{type:'audio/mpeg'})}
+async function wavSrc(f){
+ const hb=new DataView(await f.slice(0,Math.min(f.size,1<<20)).arrayBuffer());if(hb.byteLength<44)return null;
+ const tag=o=>String.fromCharCode(hb.getUint8(o),hb.getUint8(o+1),hb.getUint8(o+2),hb.getUint8(o+3));
+ if((tag(0)!=='RIFF'&&tag(0)!=='RF64')||tag(8)!=='WAVE')return null;
+ let o=12,fmt=null,data=-1,dlen=0;
+ while(o+8<=hb.byteLength){const id=tag(o),sz=hb.getUint32(o+4,true);
+  if(id==='fmt '){let ft=hb.getUint16(o+8,true);if(ft===0xFFFE&&sz>=40)ft=hb.getUint16(o+32,true);fmt={ft,ch:hb.getUint16(o+10,true),sr:hb.getUint32(o+12,true),ba:hb.getUint16(o+20,true),bits:hb.getUint16(o+22,true)}}
+  else if(id==='data'){data=o+8;dlen=(sz===0||sz===0xFFFFFFFF||data+sz>f.size)?f.size-data:sz;break}
+  o+=8+sz+(sz&1)}
+ if(!fmt||data<0||!((fmt.ft===1&&[16,24,32].includes(fmt.bits))||(fmt.ft===3&&fmt.bits===32)))return null;
+ const {ch,sr,ba,bits,ft}=fmt,bps=bits/8,frames=Math.floor(dlen/ba);
+ const rd=(dv,p)=>ft===3?dv.getFloat32(p,true):bits===16?dv.getInt16(p,true)/32768:bits===24?(dv.getUint8(p)|dv.getUint8(p+1)<<8|dv.getInt8(p+2)<<16)/8388608:dv.getInt32(p,true)/2147483648;
+ return {dur:frames/sr,
+  async peaks(prog){const n=Math.ceil(frames/sr*CUTR)+1,pk=new Float32Array(n),per=sr/CUTR,CH=ba*Math.floor((8<<20)/ba),st=Math.max(1,Math.floor(sr/6000));
+   for(let b=0;b<dlen;b+=CH){const dv=new DataView(await f.slice(data+b,data+Math.min(dlen,b+CH)).arrayBuffer());const f0=b/ba,nf=Math.floor(dv.byteLength/ba);
+    for(let i=0;i<nf;i+=st){const v=Math.abs(rd(dv,i*ba)),k=((f0+i)/per)|0;if(v>pk[k])pk[k]=v}prog(b/dlen)}return pk},
+  async seg(t0,t1,prog){const a=Math.max(0,Math.floor(t0*sr)),z=Math.min(frames,Math.ceil(t1*sr)),n=z-a,c=Math.min(2,ch);const dv=new DataView(await f.slice(data+a*ba,data+z*ba).arrayBuffer());
+   const out=[];for(let j=0;j<c;j++){const x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=rd(dv,i*ba+j*bps);out.push(x)}return encChans(out,sr,prog)}}}
+function mp3Src(f,ac){const CH=2<<20,tab=[];
+ const S0={dur:0,
+  async peaks(prog){const pk=[];let t=0,bps=0;
+   for(let b=0;b<f.size;b+=CH){const ab=await f.slice(b,Math.min(f.size,b+CH)).arrayBuffer(),len=ab.byteLength;let d=0;
+    try{const buf=await ac.decodeAudioData(ab);d=buf.duration;bps=len/d;const x=buf.getChannelData(0),sr=buf.sampleRate;for(let i=0;i<x.length;i+=8){const k=((t+i/sr)*CUTR)|0,v=Math.abs(x[i]);if(!(pk[k]>=v))pk[k]=v}}
+    catch(_){d=bps?len/bps:0}
+    tab.push({b,len,t,d});t+=d;prog(b/f.size)}
+   if(!t)throw new Error('MP3 illisible');S0.dur=t;const r=new Float32Array(Math.ceil(t*CUTR)+1);for(let i=0;i<r.length;i++)r[i]=pk[i]||0;return r},
+  async pos(time){const e=tab.find(x=>time<x.t+x.d)||tab[tab.length-1];let p=Math.round(e.b+Math.max(0,Math.min(1,(time-e.t)/(e.d||1)))*e.len);if(p<=0)return 0;if(p>=f.size)return f.size;
+   const u=new Uint8Array(await f.slice(p,Math.min(f.size,p+8192)).arrayBuffer());
+   for(let i=0;i+3<u.length;i++){if(u[i]===0xFF&&(u[i+1]&0xE0)===0xE0&&(u[i+1]&0x18)!==0x08&&(u[i+1]&0x06)!==0&&(u[i+2]&0xF0)!==0xF0&&(u[i+2]&0x0C)!==0x0C)return p+i}return p},
+  async seg(t0,t1){const a=t0<=0?0:await S0.pos(t0),z=t1>=S0.dur-.05?f.size:await S0.pos(t1);return f.slice(a,z,'audio/mpeg')}};
+ return S0}
+async function bufSrc(f,ac){if(f.size>400*1048576)throw new Error('fichier trop lourd pour ce format : exporte-le d\'abord en WAV ou MP3');
+ const buf=await ac.decodeAudioData(await f.arrayBuffer()),sr=buf.sampleRate;
+ return {dur:buf.duration,
+  async peaks(){const x=buf.getChannelData(0),pk=new Float32Array(Math.ceil(buf.duration*CUTR)+1),per=sr/CUTR;for(let i=0;i<x.length;i+=4){const k=(i/per)|0,v=Math.abs(x[i]);if(v>pk[k])pk[k]=v}return pk},
+  async seg(t0,t1,prog){const a=Math.max(0,Math.floor(t0*sr)),z=Math.min(buf.length,Math.ceil(t1*sr));return encChans([...Array(Math.min(2,buf.numberOfChannels))].map((_,j)=>buf.getChannelData(j).slice(a,z)),sr,prog)}}}
+function openCut(){
+ const sh=$('sheet');sh.classList.add('wide');
+ sh.innerHTML=`<div id="cutbox"><div class="row sp"><div><h3 style="margin:0">✂ Découper une répète</h3><p class="mute small" style="margin:4px 0 0">Charge l'enregistrement complet : il reste sur ton appareil. Place les coupes entre les morceaux, puis envoie chaque morceau dans Répètes.</p></div><button class="btn ghost" type="button" data-a="close">Fermer</button></div>
+ <label class="btn" style="margin:14px 0 0;display:inline-flex;color:#030504;cursor:pointer">Choisir l'enregistrement<input type="file" id="cut_in" accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.flac,.ogg,.aif,.aiff" hidden></label>
+ <p class="small" id="cut_st" style="margin:10px 0 0"></p><div id="cut_ed" hidden>
+ <canvas id="cw_o" class="cw" height="64" title="Vue d'ensemble : clique pour aller à un endroit"></canvas>
+ <canvas id="cw_d" class="cw" height="110" title="Zoom sur une minute : clique pour te placer précisément"></canvas>
+ <audio id="cut_au" controls preload="auto" style="width:100%;margin-top:8px"></audio>
+ <div class="row" style="margin-top:8px;gap:8px"><button class="chip" type="button" data-c="nud" data-v="-5">−5 s</button><button class="chip" type="button" data-c="nud" data-v="-1">−1 s</button><button class="chip" type="button" data-c="nud" data-v="1">+1 s</button><button class="chip" type="button" data-c="nud" data-v="5">+5 s</button><button class="btn" type="button" data-c="mark">✂ Couper ici</button><button class="btn ghost" type="button" data-c="auto">Proposer des coupes (silences)</button></div>
+ <ul class="list" id="cut_list" style="margin-top:14px"></ul>
+ <div class="row" style="margin-top:14px;gap:10px;align-items:flex-end"><div><label for="cut_date" style="margin-top:0">Date de la répète</label><input id="cut_date" type="date" value="${esc(today())}" style="max-width:180px"></div><button class="btn" type="button" data-c="send">Envoyer les parties cochées dans Répètes</button></div>
+ <p class="mute small" style="margin:8px 0 0">Chaque partie est enregistrée en MP3 (50 Mo max, soit environ 30 min). Les parties décochées ne sont pas envoyées.</p></div></div>`;
+ $('ov').hidden=false;const box=$('cutbox');
+ $('cut_in').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const st=$('cut_st');
+  try{if(CUT?.ac)CUT.ac.close().catch(()=>{});if(CUT?.url)URL.revokeObjectURL(CUT.url)}catch(_){}
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();CUT=null;$('cut_ed').hidden=true;st.textContent='Analyse de '+f.name+'…';
+  try{let src=await wavSrc(f);if(!src)src=(/\.mp3$/i.test(f.name)||/mpeg|mp3/.test(f.type))?mp3Src(f,ac):await bufSrc(f,ac);
+   const pk=await src.peaks(p=>{st.textContent='Analyse de '+f.name+'… '+Math.round(p*100)+' %'});
+   let mx=0;for(const v of pk)if(v>mx)mx=v;
+   CUT={f,src,pk,mx:mx||1,ac,first:{t:0,name:'Partie 1',song:'',keep:true},marks:[],url:URL.createObjectURL(f)};
+   $('cut_au').src=CUT.url;st.textContent=f.name+' · '+cutFmt(src.dur)+' · '+kb(f.size);$('cut_ed').hidden=false;cutList();cutDraw()}
+  catch(x){st.textContent='Lecture impossible ('+(x.message||'format non reconnu')+'). Essaie avec un WAV ou un MP3.'}});
+ const seek=(cv,e,fn)=>{if(!CUT)return;const r=cv.getBoundingClientRect();$('cut_au').currentTime=Math.max(0,Math.min(CUT.src.dur,fn((e.clientX-r.left)/r.width)))};
+ $('cw_o').addEventListener('click',e=>seek($('cw_o'),e,x=>x*CUT.src.dur));
+ $('cw_d').addEventListener('click',e=>seek($('cw_d'),e,x=>cutWin()[0]+x*60));
+ box.addEventListener('input',e=>{const el=e.target,i=+el.dataset.i;if(!CUT||!el.dataset.k)return;const s=cutSegs()[i];if(!s)return;
+  if(el.dataset.k==='keep')s.m.keep=el.checked;else if(el.dataset.k==='name')s.m.name=el.value;else if(el.dataset.k==='song'){s.m.song=el.value;const t=S.songs.find(x=>x.id===el.value)?.title;if(t){s.m.name=t;const n=box.querySelector(`input[data-k="name"][data-i="${i}"]`);if(n)n.value=t}}});
+ box.addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b||!CUT)return;const au=$('cut_au'),c=b.dataset.c,i=+b.dataset.i,segs=cutSegs();
+  if(c==='nud')au.currentTime=Math.max(0,Math.min(CUT.src.dur,au.currentTime+(+b.dataset.v)));
+  else if(c==='mark'){const t=au.currentTime;if(t<1||t>CUT.src.dur-1||CUT.marks.some(m=>Math.abs(m.t-t)<1))return;CUT.marks.push({t,name:'Partie '+(CUT.marks.length+2),song:'',keep:true});CUT.marks.sort((a,b)=>a.t-b.t);cutList()}
+  else if(c==='auto'){const n=cutAuto();$('cut_st').textContent=n?n+' coupe(s) proposée(s) dans les silences : vérifie-les à l\'écoute et ajuste.':'Pas de silence net trouvé : place les coupes à la main avec « Couper ici ».';cutList()}
+  else if(c==='play'){au.currentTime=segs[i].t0+.01;au.play().catch(()=>{})}
+  else if(c==='here'){const t=au.currentTime,p=segs[i-1],nx=segs[i+1];if(t>p.t0+1&&(!nx||t<nx.t0-1)){segs[i].m.t=t;cutList()}}
+  else if(c==='rm'){CUT.marks=CUT.marks.filter(m=>m!==segs[i].m);cutList()}
+  else if(c==='dl'){const s=segs[i];b.disabled=true;try{const bl=await CUT.src.seg(s.t0,s.t1,p=>{b.textContent=p+' %'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=cutName(s.m.name)+'.mp3';document.body.append(a);a.click();a.remove()}catch(x){note('Export impossible : '+(x.message||''))}b.disabled=false;b.textContent='⤓'}
+  else if(c==='send')cutSend(b)});
+ requestAnimationFrame(cutLoop)}
+const cutName=n=>String(n||'Partie').normalize('NFD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').slice(0,60)||'Partie';
+function cutSegs(){const a=[CUT.first,...CUT.marks];return a.map((m,i)=>({m,t0:m.t,t1:i+1<a.length?a[i+1].t:CUT.src.dur}))}
+function cutWin(){const d=CUT.src.dur,t=$('cut_au')?.currentTime||0;if(d<=60)return [0,60];const a=Math.max(0,Math.min(d-60,t-30));return [a,a+60]}
+function cutAuto(){const pk=CUT.pk,n=pk.length;if(n<CUTR*20)return 0;const W=CUTR,lv=new Float32Array(n);let s=0;
+ for(let i=0;i<n;i++){s+=pk[i];if(i>=W)s-=pk[i-W];lv[i]=s/Math.min(i+1,W)}
+ const so=[...lv].sort((a,b)=>a-b),thr=so[Math.floor(n*.9)]*.12;
+ const marks=[];let st=-1;for(let i=0;i<=n;i++){const q=i<n&&lv[i]<thr;if(q&&st<0)st=i;else if(!q&&st>=0){if(i-st>=CUTR*2.5){const t=((st+i)/2-W/2)/CUTR;if(t>20&&t<CUT.src.dur-20&&(!marks.length||t-marks[marks.length-1]>45))marks.push(t)}st=-1}}
+ CUT.marks=marks.map((t,i)=>({t,name:'Partie '+(i+2),song:'',keep:true}));return marks.length}
+function cutList(){const el=$('cut_list');if(!el||!CUT)return;const segs=cutSegs(),songs=[...S.songs].sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+ el.innerHTML=segs.map((s,i)=>`<li class="task" style="grid-template-columns:auto minmax(0,1fr) auto;align-items:center"><input type="checkbox" data-k="keep" data-i="${i}" ${s.m.keep?'checked':''} aria-label="Garder cette partie" style="width:20px;min-height:20px">
+ <div><div class="row" style="gap:8px"><input data-k="name" data-i="${i}" value="${esc(s.m.name)}" style="max-width:240px;min-height:38px" aria-label="Nom de la partie">${songs.length?`<select data-k="song" data-i="${i}" style="max-width:200px;min-height:38px" aria-label="Morceau"><option value="">Morceau…</option>${songs.map(x=>`<option value="${esc(x.id)}" ${s.m.song===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select>`:''}</div>
+ <div class="small mute" style="margin-top:4px">${cutFmt(s.t0)} → ${cutFmt(s.t1)} · ${cutFmt(s.t1-s.t0)}</div></div>
+ <div class="row" style="gap:4px"><button class="chip" type="button" data-c="play" data-i="${i}" aria-label="Écouter le début">▶</button>${i?`<button class="chip" type="button" data-c="here" data-i="${i}" title="Déplacer le début de cette partie à la position de lecture">Début ici</button><button class="chip" type="button" data-c="rm" data-i="${i}" title="Supprimer cette coupe (fusionne avec la partie précédente)">×</button>`:''}<button class="chip" type="button" data-c="dl" data-i="${i}" aria-label="Télécharger en MP3">⤓</button></div></li>`).join('')}
+let cutLast=0;function cutLoop(t){const o=$('cw_o');if(!o||!CUT){if(o)requestAnimationFrame(cutLoop);return}requestAnimationFrame(cutLoop);if(t-cutLast<70)return;cutLast=t;cutDraw()}
+function cutDraw(){const au=$('cut_au'),now=au?.currentTime||0,d=CUT.src.dur,pk=CUT.pk,segs=cutSegs();
+ const draw=(cv,a,b)=>{const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle='#070908';g.fillRect(0,0,w,h);const span=b-a;
+  segs.forEach((s,i)=>{if(!s.m.keep){g.fillStyle='#ffffff0d';const x0=(s.t0-a)/span*w,x1=(s.t1-a)/span*w;g.fillRect(x0,0,x1-x0,h)}});
+  g.fillStyle='#3fbf7a';for(let x=0;x<w;x++){const k0=Math.floor((a+x/w*span)*CUTR),k1=Math.max(k0+1,Math.floor((a+(x+1)/w*span)*CUTR));let m=0;for(let k=k0;k<k1&&k<pk.length;k++)if(pk[k]>m)m=pk[k];const y=Math.max(1,m/CUT.mx*(h-6)/2);g.fillRect(x,h/2-y,1,y*2)}
+  g.fillStyle='#e7fff0';g.font='11px "Courier Prime",monospace';segs.forEach((s,i)=>{if(!i||s.t0<a||s.t0>b)return;const x=(s.t0-a)/span*w;g.fillRect(x-1,0,2,h);g.fillText('✂'+(i+1),x+3,11)});
+  if(now>=a&&now<=b){g.fillStyle='#ff5a5a';g.fillRect((now-a)/span*w-1,0,2,h)}};
+ draw($('cw_o'),0,d);const [a,b]=cutWin();draw($('cw_d'),a,b)}
+async function cutSend(btn){const segs=cutSegs().filter(s=>s.m.keep),st=$('cut_st');if(!segs.length)return st.textContent='Coche au moins une partie à envoyer.';
+ const date=$('cut_date').value||today(),orig=CUT.f.name;btn.disabled=true;let ok=0,ko=[];
+ for(const [j,s] of segs.entries()){const lab=s.m.name||'Partie';
+  try{st.textContent=`${lab} (${j+1}/${segs.length}) : préparation…`;const bl=await CUT.src.seg(s.t0,s.t1,p=>{st.textContent=`${lab} (${j+1}/${segs.length}) : encodage ${p} %`});
+   if(bl.size>50*1048576){ko.push(lab+' (plus de 50 Mo : recoupe-la)');continue}
+   const fn=cutName(lab)+'.mp3',path='repetes/'+Date.now()+'-'+fn;st.textContent=`${lab} (${j+1}/${segs.length}) : envoi…`;
+   const {error}=await sb.storage.from('fiches').upload(path,bl,{contentType:'audio/mpeg',upsert:false});if(error)throw error;
+   await save('recs',null,{created:Date.now(),addedBy:me()?.id||'',title:lab,date,event:'',songs:s.m.song?[s.m.song]:[],url:'',notes:`Extrait de ${orig} (${cutFmt(s.t0)} → ${cutFmt(s.t1)})`,path,name:fn,size:bl.size});ok++;s.m.keep=false}
+  catch(x){ko.push(lab+' ('+(x.message||'erreur')+')')}}
+ btn.disabled=false;cutList();st.textContent=`${ok} partie(s) envoyée(s) dans Répètes.`+(ko.length?' Problème avec : '+ko.join(', '):'')}
 function openConv(){
  $('sheet').innerHTML=`<div><h3>Convertir WAV → MP3</h3><p class="mute small" style="margin:6px 0 0">Choisis un ou plusieurs fichiers WAV, AIFF ou FLAC : ils sont convertis en MP3 (192 kbps) directement sur ton appareil, rien n'est envoyé en ligne.</p>
  <label class="btn" style="margin:14px 0 0;display:inline-flex;color:#030504;cursor:pointer">Choisir des fichiers<input type="file" id="cv_in" accept=".wav,.wave,.aif,.aiff,.flac,audio/*" multiple hidden></label>
@@ -611,8 +739,8 @@ function wrLoop(t){requestAnimationFrame(wrLoop);const c=document.getElementById
 function startWelcome(){if(!wrOn&&!matchMedia('(prefers-reduced-motion: reduce)').matches){wrOn=true;requestAnimationFrame(wrLoop)}const el=document.querySelector('.welcome');if(!el||wDone)return;if(wTimer){drawW(el);return}WT=el.textContent;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){wDone=true;return}drawW(el);
  wTimer=setInterval(()=>{wF++;const e=document.querySelector('.welcome');if(e)drawW(e);if(wF>WT.length*2+10){clearInterval(wTimer);wTimer=null;wDone=true;const e2=document.querySelector('.welcome');if(e2)e2.textContent=WT}},45)}
-function render(){if(EPK)return;if(tab==='presse'&&pressDirty&&$('pf2')){renderNav();return}if(!session||!me()){renderNav();gate();return}document.body.classList.remove('locked');$('logout').hidden=false;renderNav();const I=me();if(I&&!whoInit){who=I.id;whoInit=true}$('hello').innerHTML=I?`<span class="row" style="gap:8px">${I.photo?avaHtml(I,28):''}Salut ${esc(I.name||'')} !</span>`:'Le QG du groupe';const a=document.activeElement?.id;$('view').innerHTML=V[tab]();if(tab==='accueil'&&wPrev!=='accueil'){clearInterval(wTimer);wTimer=null;wDone=false;wF=0}wPrev=tab;if(tab==='accueil')startWelcome();if(a==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
-const close=()=>{if(lockOv)return;$('ov').hidden=true;const sh=$('sheet');sh.classList.remove('wide');sh.querySelectorAll('video,iframe').forEach(x=>x.remove())};
+function render(){if(EPK)return;if(tab==='presse'&&pressDirty&&$('pf2')){renderNav();return}if(!session||!me()){renderNav();gate();return}document.body.classList.remove('locked');$('logout').hidden=false;renderNav();const I=me();if(I&&!whoInit){who=I.id;whoInit=true}$('hello').innerHTML=I?`<span class="row" style="gap:8px">${I.photo?avaHtml(I,28):''}Salut ${esc(I.name||'')} !</span>`:'Le QG du groupe';const a=document.activeElement?.id,pk=$('pi_txt')?.value||'';$('view').innerHTML=V[tab]();if(pk&&$('pi_txt')){$('pi_txt').value=pk;if(a==='pi_txt')$('pi_txt').focus()}if(tab==='accueil'&&wPrev!=='accueil'){clearInterval(wTimer);wTimer=null;wDone=false;wF=0}wPrev=tab;if(tab==='accueil')startWelcome();if(a==='q'){const i=$('q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+const close=()=>{if(lockOv)return;$('ov').hidden=true;const sh=$('sheet');sh.classList.remove('wide');sh.querySelectorAll('video,iframe,audio').forEach(x=>x.remove())};
 async function save(c,id,data){
  if(!db)return note('Connexion à la base indisponible.');
  try{if(id)await db.collection(c).doc(id).set(data);else await db.collection(c).add(data);note('')}
@@ -625,7 +753,7 @@ function openForm(c,id,fixed){
  const f=FIELDS[c].map(([k,l,t,o])=>{const v=it?it[k]:(k==='date'&&c!=='events'?today():k==='type'?'repete':k==='kind'?'depense':k==='status'?'travail':(!it&&k==='from')?(calSel||today()):(!it&&(k==='paidBy'||k==='owner'||k==='member')&&me())?me().id:'');let inp;
   if(t==='sel')inp=`<select id="f_${k}">${Object.entries(o).map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
   else if(t==='ref')inp=`<select id="f_${k}"><option value="">—</option>${S[o].map(x=>`<option value="${esc(x.id)}" ${x.id===v?'selected':''}>${esc(x.name||x.title)}</option>`).join('')}</select>`;
-  else if(t==='area')inp=`<textarea id="f_${k}">${esc(v)}</textarea>`;
+  else if(t==='area')inp=`<textarea id="f_${k}"${k==='lyrics'?' rows="12" placeholder="Couplet 1…"':''}>${esc(v)}</textarea>`;
   else if(t==='repchk')inp=`<label class="row" style="color:var(--ink);gap:10px;margin:4px 0 0;font-size:16px;cursor:pointer"><input type="checkbox" id="f_${k}" style="width:22px;min-height:22px" ${v?'checked':''}> Tous les <span id="wdn">lundis</span></label>`;
   else if(t==='links')inp=`<textarea id="f_${k}" placeholder="Single 2025 | https://soundcloud.com/…">${esc((Array.isArray(v)?v:[]).map(x=>x.label?x.label+' | '+x.url:x.url).join('\n'))}</textarea>`;
   else inp=`<input id="f_${k}" type="${t==='num'?'number':t}" ${t==='num'?'step="any" inputmode="decimal"':''} value="${esc(v)}">`;
@@ -686,6 +814,13 @@ document.addEventListener('click',async e=>{
  else if(a==='delposter'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}const ev=S.events.find(x=>x.id===b.dataset.id);if(!ev?.poster)return;const old=ev.poster;const d=strip(ev);delete d.poster;await save('events',ev.id,d);sb.storage.from('presse').remove([old])}
  else if(a==='uprec')openRec(b.dataset.id||'');
  else if(a==='upvid')openVid(b.dataset.id||'');
+ else if(a==='cut')openCut();
+ else if(a==='addpi'){const x=$('pi_txt'),text=x?.value.trim();if(!text){x?.focus();return}b.disabled=true;try{await save('postits',null,{text,date:$('pi_date')?.value||today(),song:$('pi_song')?.value||'',by:me()?.id||'',done:false,created:Date.now()});if($('pi_txt'))$('pi_txt').value=''}catch(_){note('Ajout impossible.')}b.disabled=false}
+ else if(a==='pidone'){const p=S.postits.find(x=>x.id===b.dataset.id);if(p)await save('postits',p.id,{...strip(p),done:!p.done})}
+ else if(a==='pidel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sûr ?';b.style.fontSize='12px';return}try{await db.collection('postits').doc(b.dataset.id).delete()}catch(_){note('Suppression impossible.')}}
+ else if(a==='lyrics')showLyrics(b.dataset.id);
+ else if(a==='lyrsz'){lyrSize=Math.max(12,Math.min(40,lyrSize+(+b.dataset.v)));try{localStorage.setItem('blm-lyr',lyrSize)}catch(_){}const l=$('lyr');if(l)l.style.fontSize=lyrSize+'px'}
+ else if(a==='lyredit'){const id=b.dataset.id;close();if(db)openForm('songs',id)}
  else if(a==='playvid')playVid(b.dataset.id);
  else if(a==='dlvid')dlFile(S.videos.find(x=>x.id===b.dataset.id));
  else if(a==='vidproj'){vidProj=b.dataset.v;render()}
